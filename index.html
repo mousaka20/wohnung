@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Möbelplanung</title>
+<style>
+  :root {
+    --primary: #6d4aff;
+    --primary-dark: #5a3ae0;
+    --bg: #f6f5fa;
+    --card: #ffffff;
+    --text: #1f1d2b;
+    --muted: #6b6880;
+    --border: #e3e1ee;
+    --ok: #1d9a5b;
+    --warn: #d97706;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 600; }
+  nav { display: flex; gap: .25rem; flex-wrap: wrap; }
+  nav a {
+    color: #fff;
+    text-decoration: none;
+    padding: .45rem .85rem;
+    border-radius: 8px;
+    font-size: .95rem;
+    transition: background .15s;
+  }
+  nav a:hover { background: rgba(255,255,255,.15); }
+  nav a.active { background: rgba(255,255,255,.28); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h2 { font-size: 1.35rem; margin-bottom: .25rem; }
+  .subtitle { color: var(--muted); margin-bottom: 1.5rem; font-size: .95rem; }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(30, 20, 80, .06);
+  }
+  section.card > h3 {
+    font-size: 1.05rem;
+    margin-bottom: 1rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--primary);
+    display: inline-block;
+  }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+  .field label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: .25rem; }
+  .field input, .field select {
+    width: 100%;
+    padding: .55rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .95rem;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+  .req-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+  button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: .55rem 1.1rem;
+    border-radius: 8px;
+    font-size: .92rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: var(--primary-dark); }
+  button.secondary { background: #eceafc; color: var(--primary); font-weight: 600; }
+  button.secondary:hover { background: #dedbf8; }
+  button.danger { background: #fee2e2; color: var(--bad); font-weight: 600; }
+  button.danger:hover { background: #fecaca; }
+  .form-actions { margin-top: 1rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  .saved-msg { color: var(--ok); font-size: .88rem; opacity: 0; transition: opacity .3s; }
+  .saved-msg.show { opacity: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .rating-badge {
+    display: inline-block;
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+  }
+  .rating-good { background: #dcfce7; color: var(--ok); }
+  .rating-mid { background: #fef3c7; color: var(--warn); }
+  .rating-bad { background: #fee2e2; color: var(--bad); }
+  .match-details { font-size: .8rem; color: var(--muted); margin-top: .15rem; }
+  .match-details span.ok { color: var(--ok); }
+  .match-details span.bad { color: var(--bad); }
+  a.result-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+  a.result-link:hover { text-decoration: underline; }
+  .res-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+  .empty-note { color: var(--muted); font-style: italic; padding: .75rem 0; }
+  dialog {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 520px;
+    width: 92%;
+  }
+  dialog::backdrop { background: rgba(20, 15, 50, .45); }
+  dialog h3 { margin-bottom: 1rem; }
+  dialog .field { margin-bottom: .8rem; }
+  dialog p.hint { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
+  #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
+  #sync-status.error { color: var(--bad); }
+  @media (max-width: 640px) {
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏠 Möbelplanung</h1>
+  <nav id="main-nav"></nav>
+</header>
+<main id="app"></main>
+
+<dialog id="sync-dialog">
+  <h3>Gemeinsame Datenquelle</h3>
+  <p class="hint">
+    Ohne Sync werden die Daten lokal im Browser gespeichert (jedes Gerät sieht eigene Daten).
+    Für gemeinsame Daten über mehrere Benutzer/Browser hinweg kann ein kostenloser
+    <strong>JSONBin.io</strong>-Store verwendet werden: Auf jsonbin.io einen Bin erstellen,
+    hier Bin-ID und X-Master-Key eintragen – alle Benutzer mit denselben Zugangsdaten
+    laden und speichern dieselben Daten.<br><br>
+    <strong>So findest du die Bin-ID:</strong> Auf jsonbin.io im Dashboard unter „Bins“ den
+    gewünschten Bin öffnen. Die ID ist die 24-Zeichen-Folge aus Buchstaben und Ziffern,
+    z.&nbsp;B. <code>66a1b2c3d4e5f6a7b8c9d0e1</code>. Du kannst auch die ganze
+    Bin-URL einfügen – die ID wird automatisch herausgefiltert.
+  </p>
+  <div class="field">
+    <label for="sync-bin">JSONBin Bin-ID (oder komplette Bin-URL)</label>
+    <input id="sync-bin" placeholder="z.B. 66a1b2c3d4e5f6a7b8c9d0e1">
+  </div>
+  <div class="field">
+    <label for="sync-key">JSONBin X-Master-Key</label>
+    <input id="sync-key" type="password" placeholder="$2a$10$...">
+  </div>
+  <div class="form-actions">
+    <button id="btn-sync-save">Zugangsdaten speichern</button>
+    <button id="btn-sync-pull" class="secondary">Vom Server laden</button>
+    <button id="btn-sync-push" class="secondary">Zum Server hochladen</button>
+    <button id="btn-sync-clear" class="danger">Sync entfernen</button>
+  </div>
+  <p id="sync-status"></p>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  var PAGES = [
+    { id: "plan",           title: "Plan",            subtitle: "Gesamtübersicht und Planung der Einrichtung." },
+    { id: "sofa-sessel",    title: "Sofa und Sessel", subtitle: "Anforderungen und Suchresultate für Sofas und Sessel." },
+    { id: "esstisch",       title: "Esstisch",        subtitle: "Anforderungen und Suchresultate für den Esstisch." },
+    { id: "schrank",        title: "Schrank",         subtitle: "Anforderungen und Suchresultate für Schränke." },
+    { id: "lampen",         title: "Lampen",          subtitle: "Anforderungen und Suchresultate für Lampen." }
+  ];
+  var MATERIALS = ["Holz", "Stoff", "Leder", "Weiss", "Metall"];
+  var STORE_KEY = "moebelplanung.data.v1";
+  var SYNC_KEY = "moebelplanung.sync.v1";
+
+  /* ---------- Datenspeicher ---------- */
+
+  function emptyPageData() {
+    var req = { material: "", kosten: "" };
+    for (var i = 1; i <= 10; i++) req["a" + i] = "";
+    return { req: req, results: [] };
+  }
+
+  function emptyData() {
+    var d = { pages: {} };
+    PAGES.forEach(function (p) { d.pages[p.id] = emptyPageData(); });
+    return d;
+  }
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return emptyData();
+      var data = JSON.parse(raw);
+      PAGES.forEach(function (p) {
+        if (!data.pages || !data.pages[p.id]) {
+          if (!data.pages) data.pages = {};
+          data.pages[p.id] = emptyPageData();
+        }
+      });
+      return data;
+    } catch (e) {
+      return emptyData();
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }
+
+  function loadSyncConfig() {
+    try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || { binId: "", masterKey: "" }; }
+    catch (e) { return { binId: "", masterKey: "" }; }
+  }
+
+  /* ---------- JSONBin Bin-ID Normalisierung ---------- */
+
+  // Extrahiert aus einer Eingabe die reine Bin-ID.
+  // Akzeptiert: reine ID, komplette URL (mit oder ohne https://) oder Pfad.
+  // Gibt null zurueck, wenn keine gueltige 24-stellige Hex-ID erkennbar ist.
+  function normalizeBinId(input) {
+    var s = (input || "").toString().trim();
+    if (!s) return null;
+    // Letztes Pfadsegment nehmen: deckt "https://api.jsonbin.io/v3/b/<ID>",
+    // "jsonbin.io/v3/b/<ID>" und auch "b/<ID>" ab.
+    var segments = s.split(/[/?#]+/).filter(Boolean);
+    for (var i = segments.length - 1; i >= 0; i--) {
+      if (/^[a-f0-9]{24}$/i.test(segments[i])) return segments[i].toLowerCase();
+    }
+    return null;
+  }
+
+  /* ---------- Bewertung ---------- */
+
+  function normalize(s) {
+    return (s || "").toString().trim().toLowerCase();
+  }
+
+  function evaluateResult(pageId, r) {
+    var req = data.pages[pageId].req;
+    var checks = [];
+    var score = 0, max = 0;
+
+    // Material
+    if (req.material) {
+      max += 1;
+      var matOk = normalize(r.material) === normalize(req.material);
+      checks.push({
+        label: "Material " + (matOk ? "entspricht" : "weicht ab") + " (Anforderung: " + req.material + ", Angebot: " + (r.material || "—") + ")",
+        ok: matOk,
+        weight: 1
+      });
+      if (matOk) score += 1;
+    }
+
+    // Kosten
+    var budget = parseFloat(String(req.kosten).replace(",", "."));
+    var preis = parseFloat(String(r.preis).replace(",", "."));
+    if (!isNaN(budget) && budget > 0) {
+      max += 1;
+      if (!isNaN(preis)) {
+        var priceOk = preis <= budget;
+        var pct = Math.round((preis / budget) * 100);
+        checks.push({
+          label: "Preis CHF " + preis.toFixed(2) + (priceOk
+            ? " innerhalb des Budgets (CHF " + budget.toFixed(2) + ", " + pct + "%)"
+            : " über Budget (CHF " + budget.toFixed(2) + ", +" + (pct - 100) + "%)"),
+          ok: priceOk,
+          weight: 1
+        });
+        if (priceOk) score += 1;
+      } else {
+        checks.push({ label: "Kein Preis angegeben – Budget CHF " + budget.toFixed(2) + " kann nicht geprüft werden", ok: false, weight: 1 });
+      }
+    }
+
+    // Freitext-Anforderungen: Stichwortsuche in Titel/Kommentar
+    for (var i = 1; i <= 10; i++) {
+      var a = normalize(req["a" + i]);
+      if (!a) continue;
+      max += 1;
+      var haystack = normalize(r.titel + " " + r.anbieter + " " + r.kommentar);
+      var words = a.split(/[\s,;.]+/).filter(function (w) { return w.length >= 3; });
+      var hits = words.filter(function (w) { return haystack.indexOf(w) !== -1; }).length;
+      var ok = words.length > 0 && hits === words.length;
+      var partial = hits > 0;
+      checks.push({
+        label: "Anforderung " + i + ": „" + req["a" + i] + "“ – " +
+               (ok ? "Stichwörter gefunden" : (partial ? "teilweise gefunden" : "nicht bestätigt")) +
+               " (manuell prüfen)",
+        ok: ok,
+        partial: partial && !ok,
+        weight: 1
+      });
+      if (ok) score += 1;
+      else if (partial) score += 0.5;
+    }
+
+    var pct = max > 0 ? Math.round((score / max) * 100) : null;
+    var cls = pct === null ? "rating-mid" : (pct >= 80 ? "rating-good" : (pct >= 50 ? "rating-mid" : "rating-bad"));
+    var label = pct === null ? "keine Anforderungen" : (pct >= 80 ? "passt gut" : (pct >= 50 ? "teilweise passend" : "wenig passend"));
+
+    return {
+      pct: pct,
+      cls: cls,
+      label: label + (pct !== null ? " (" + pct + "%)" : ""),
+      checks: checks
+    };
+  }
+
+  /* ---------- UI ---------- */
+
+  var data = loadData();
+  var app = document.getElementById("app");
+  var nav = document.getElementById("main-nav");
+
+  function currentPageId() {
+    var h = location.hash.replace(/^#\//, "");
+    return PAGES.some(function (p) { return p.id === h; }) ? h : PAGES[0].id;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function renderNav() {
+    var cur = currentPageId();
+    nav.innerHTML = PAGES.map(function (p) {
+      return '<a href="#/' + p.id + '" class="' + (p.id === cur ? "active" : "") + '">' + esc(p.title) + "</a>";
+    }).join("") +
+    '<a href="#" id="nav-sync">⚙︎ Sync</a>';
+    document.getElementById("nav-sync").addEventListener("click", function (e) {
+      e.preventDefault();
+      openSyncDialog();
+    });
+  }
+
+  function reqFormHTML(pageId) {
+    var req = data.pages[pageId].req;
+    var matOpts = ['<option value="">– bitte wählen –</option>'].concat(
+      MATERIALS.map(function (m) {
+        return '<option value="' + m + '"' + (req.material === m ? " selected" : "") + ">" + m + "</option>";
+      })
+    ).join("");
+    var freeFields = "";
+    for (var i = 1; i <= 10; i++) {
+      freeFields +=
+        '<div class="field"><label for="req-a' + i + '">Anforderung ' + i + '</label>' +
+        '<input id="req-a' + i + '" data-field="a' + i + '" type="text" value="' + esc(req["a" + i]) + '"></div>';
+    }
+    return '' +
+      '<div class="grid-form">' +
+        '<div class="field"><label for="req-material">Material</label>' +
+          '<select id="req-material" data-field="material">' + matOpts + '</select></div>' +
+        '<div class="field"><label for="req-kosten">Kosten (CHF)</label>' +
+          '<input id="req-kosten" data-field="kosten" type="number" min="0" step="0.05" placeholder="z.B. 1500" value="' + esc(req.kosten) + '"></div>' +
+        '<div class="req-fields">' + freeFields + '</div>' +
+      '</div>' +
+      '<div class="form-actions">' +
+        '<button id="btn-save-req">Anforderungen speichern</button>' +
+        '<span class="saved-msg" id="req-saved">Gespeichert ✓</span>' +
+      '</div>';
+  }
+
+  function resultsTableHTML(pageId) {
+    var results = data.pages[pageId].results;
+    if (!results.length) {
+      return '<p class="empty-note">Noch keine Suchresultate erfasst. Unten ein Angebot hinzufügen.</p>';
+    }
+    var rows = results.map(function (r, idx) {
+      var ev = evaluateResult(pageId, r);
+      var details = ev.checks.map(function (c) {
+        var cls = c.ok ? "ok" : (c.partial ? "" : "bad");
+        var sign = c.ok ? "✓ " : (c.partial ? "~ " : "✗ ");
+        return '<span class="' + cls + '">' + sign + esc(c.label) + "</span>";
+      }).join("<br>");
+      var stars = r.sterne ? "★".repeat(r.sterne) + "☆".repeat(5 - r.sterne) : "–";
+      return '' +
+        '<tr>' +
+          '<td><strong>' + esc(r.titel) + '</strong>' +
+            (r.kommentar ? '<div class="match-details">' + esc(r.kommentar) + '</div>' : '') + '</td>' +
+          '<td>' + esc(r.anbieter) + '</td>' +
+          '<td><a class="result-link" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">zum Angebot ↗</a></td>' +
+          '<td>' + (r.preis !== "" && r.preis != null ? "CHF " + esc(r.preis) : "–") + '</td>' +
+          '<td>' + esc(r.material || "–") + '</td>' +
+          '<td>' + stars + '</td>' +
+          '<td><span class="rating-badge ' + ev.cls + '">' + esc(ev.label) + '</span>' +
+            '<div class="match-details">' + details + '</div></td>' +
+          '<td><button class="danger" data-del="' + idx + '">Löschen</button></td>' +
+        '</tr>';
+    }).join("");
+    return '' +
+      '<table>' +
+        '<thead><tr>' +
+          '<th>Angebot</th><th>Anbieter</th><th>Link</th><th>Preis</th><th>Material</th><th>Eigene Bewertung</th><th>Bewertung vs. Anforderungen</th><th></th>' +
+        '</tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+  }
+
+  function newResultFormHTML() {
+    var matOpts = ['<option value="">–</option>'].concat(
+      MATERIALS.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; })
+    ).join("");
+    return '' +
+      '<div class="res-form-grid">' +
+        '<div class="field"><label>Bezeichnung *</label><input id="res-titel" type="text" placeholder="z.B. Ecksofa Lund"></div>' +
+        '<div class="field"><label>Anbieter *</label><input id="res-anbieter" type="text" placeholder="z.B. Pfister"></div>' +
+        '<div class="field"><label>Link zum Anbieter *</label><input id="res-url" type="url" placeholder="https://..."></div>' +
+        '<div class="field"><label>Preis (CHF)</label><input id="res-preis" type="number" min="0" step="0.05" placeholder="z.B. 1299"></div>' +
+        '<div class="field"><label>Material</label><select id="res-material">' + matOpts + '</select></div>' +
+        '<div class="field"><label>Eigene Bewertung (1–5 Sterne)</label><select id="res-sterne">' +
+          '<option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' +
+        '</select></div>' +
+        '<div class="field" style="grid-column: 1 / -1;"><label>Kommentar</label><input id="res-kommentar" type="text" placeholder="Notizen zum Angebot"></div>' +
+      '</div>' +
+      '<button id="btn-add-result">Resultat hinzufügen</button>' +
+      '<span class="saved-msg" id="res-saved">Hinzugefügt ✓</span>';
+  }
+
+  function renderPage() {
+    var pageId = currentPageId();
+    var page = PAGES.find(function (p) { return p.id === pageId; });
+    renderNav();
+    app.innerHTML = '' +
+      '<h2>' + esc(page.title) + '</h2>' +
+      '<p class="subtitle">' + esc(page.subtitle) + '</p>' +
+
+      '<section class="card">' +
+        '<h3>Anforderungen</h3>' +
+        reqFormHTML(pageId) +
+      '</section>' +
+
+      '<section class="card">' +
+        '<h3>Liste mit Suchresultaten</h3>' +
+        resultsTableHTML(pageId) +
+      '</section>' +
+
+      '<section class="card">' +
+        '<h3>Neues Suchresultat erfassen</h3>' +
+        newResultFormHTML() +
+      '</section>';
+
+    bindPageEvents(pageId);
+  }
+
+  function bindPageEvents(pageId) {
+    document.getElementById("btn-save-req").addEventListener("click", function () {
+      var req = data.pages[pageId].req;
+      app.querySelectorAll("[data-field]").forEach(function (el) {
+        req[el.getAttribute("data-field")] = el.value;
+      });
+      saveData();
+      var msg = document.getElementById("req-saved");
+      msg.classList.add("show");
+      setTimeout(function () { msg.classList.remove("show"); }, 1800);
+    });
+
+    document.getElementById("btn-add-result").addEventListener("click", function () {
+      var titel = document.getElementById("res-titel").value.trim();
+      var anbieter = document.getElementById("res-anbieter").value.trim();
+      var url = document.getElementById("res-url").value.trim();
+      if (!titel || !anbieter || !url) {
+        alert("Bitte mindestens Bezeichnung, Anbieter und Link ausfüllen.");
+        return;
+      }
+      data.pages[pageId].results.push({
+        titel: titel,
+        anbieter: anbieter,
+        url: url,
+        preis: document.getElementById("res-preis").value,
+        material: document.getElementById("res-material").value,
+        sterne: parseInt(document.getElementById("res-sterne").value, 10) || null,
+        kommentar: document.getElementById("res-kommentar").value.trim()
+      });
+      saveData();
+      renderPage();
+    });
+
+    app.querySelectorAll("[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-del"), 10);
+        if (confirm("Dieses Resultat löschen?")) {
+          data.pages[pageId].results.splice(idx, 1);
+          saveData();
+          renderPage();
+        }
+      });
+    });
+  }
+
+  /* ---------- Sync-Dialog (gemeinsame Datenquelle) ---------- */
+
+  var dialog = document.getElementById("sync-dialog");
+  var syncStatus = document.getElementById("sync-status");
+
+  function openSyncDialog() {
+    var cfg = loadSyncConfig();
+    document.getElementById("sync-bin").value = cfg.binId;
+    document.getElementById("sync-key").value = cfg.masterKey;
+    syncStatus.classList.remove("error");
+    syncStatus.textContent = cfg.binId
+      ? "Sync aktiv: Daten werden mit JSONBin geteilt."
+      : "Kein Sync konfiguriert – Daten liegen nur lokal in diesem Browser.";
+    dialog.showModal();
+  }
+
+  function setSyncStatus(t, isError) {
+    syncStatus.textContent = t;
+    syncStatus.classList.toggle("error", !!isError);
+  }
+
+  function syncFetch(method, body) {
+    var cfg = loadSyncConfig();
+    var binId = normalizeBinId(cfg.binId);
+    if (!binId) {
+      setSyncStatus("Die gespeicherte Bin-ID ist ungültig. Bitte eine gültige JSONBin Bin-ID (24 Zeichen, Buchstaben/Ziffern) eintragen und speichern.", true);
+      return Promise.reject(new Error("invalid-bin-id"));
+    }
+    if (!cfg.masterKey) {
+      setSyncStatus("Bitte den X-Master-Key aus den JSONBin-API-Zugangsdaten eintragen und speichern.", true);
+      return Promise.reject(new Error("no-config"));
+    }
+    var headers = { "X-Master-Key": cfg.masterKey };
+    // X-Bin-Meta ist NUR bei Lese-Anfragen (GET) erlaubt und
+    // fuehrt bei PUT/POST zu HTTP 400 – deshalb nur dort setzen:
+    if (method === "GET") headers["X-Bin-Meta"] = "false";
+    var opts = { method: method, headers: headers };
+    if (body) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch("https://api.jsonbin.io/v3/b/" + binId, opts)
+      .then(function (res) {
+        if (!res.ok) {
+          // Eigentliche Fehlermeldung von JSONBin mitlesen und anzeigen
+          return res.text().then(function (txt) {
+            var detail = "";
+            try {
+              var j = JSON.parse(txt);
+              if (j && j.message) detail = j.message;
+            } catch (e) { detail = txt.slice(0, 200); }
+            throw new Error("HTTP " + res.status + (detail ? " – " + detail : ""));
+          });
+        }
+        return res.json();
+      });
+  }
+
+  document.getElementById("btn-sync-save").addEventListener("click", function () {
+    var raw = document.getElementById("sync-bin").value;
+    var binId = normalizeBinId(raw);
+    if (!binId) {
+      setSyncStatus("Die Eingabe enthält keine gültige Bin-ID. JSONBin-IDs bestehen aus genau 24 Zeichen (Buchstaben und Ziffern), z.B. „66a1b2c3d4e5f6a7b8c9d0e1“. Du kannst auch die komplette Bin-URL einfügen – die ID wird dann automatisch extrahiert.", true);
+      return;
+    }
+    localStorage.setItem(SYNC_KEY, JSON.stringify({
+      binId: binId,
+      masterKey: document.getElementById("sync-key").value.trim()
+    }));
+    document.getElementById("sync-bin").value = binId;
+    setSyncStatus("Zugangsdaten gespeichert (Bin-ID: " + binId + "). „Vom Server laden“ holt die gemeinsamen Daten, „Zum Server hochladen“ veröffentlicht die lokalen Änderungen.");
+  });
+
+  document.getElementById("btn-sync-clear").addEventListener("click", function () {
+    localStorage.removeItem(SYNC_KEY);
+    document.getElementById("sync-bin").value = "";
+    document.getElementById("sync-key").value = "";
+    setSyncStatus("Sync entfernt. Daten bleiben lokal in diesem Browser.");
+  });
+
+  document.getElementById("btn-sync-pull").addEventListener("click", function () {
+    setSyncStatus("Lade vom Server …");
+    syncFetch("GET")
+      .then(function (res) {
+        var payload = res && res.record ? res.record : null;
+        if (!payload || !payload.pages) throw new Error("Keine gültigen Daten auf dem Server. Bitte erst einmal „Zum Server hochladen“, um den Bin zu initialisieren.");
+        data = payload;
+        PAGES.forEach(function (p) {
+          if (!data.pages[p.id]) data.pages[p.id] = emptyPageData();
+        });
+        saveData();
+        renderPage();
+        setSyncStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")");
+      })
+      .catch(function (err) {
+        if (err.message !== "invalid-bin-id" && err.message !== "no-config") {
+          setSyncStatus("Fehler beim Laden: " + err.message, true);
+        }
+      });
+  });
+
+  document.getElementById("btn-sync-push").addEventListener("click", function () {
+    setSyncStatus("Lade zum Server hoch …");
+    syncFetch("PUT", data)
+      .then(function () {
+        setSyncStatus("Daten auf dem Server aktualisiert ✓ – alle Benutzer mit denselben Zugangsdaten sehen sie nach ihrem nächsten „Vom Server laden“.");
+      })
+      .catch(function (err) {
+        if (err.message !== "invalid-bin-id" && err.message !== "no-config") {
+          setSyncStatus("Fehler beim Hochladen: " + err.message, true);
+        }
+      });
+  });
+
+  /* ---------- Start ---------- */
+
+  window.addEventListener("hashchange", renderPage);
+  renderPage();
+})();
+</script>
+</body>
+</html>
