@@ -1,0 +1,1 @@
+Fix sync dialog close button  

@@ -193,6 +193,7 @@
     <button id="btn-sync-pull" class="secondary">Vom GitHub laden</button>
     <button id="btn-sync-push" class="secondary">Zum GitHub hochladen</button>
     <button id="btn-sync-clear" class="danger">Token entfernen</button>
+    <button id="btn-sync-close" class="secondary">Schliessen</button>
   </div>
   <p id="sync-status"></p>
 </dialog>
@@ -855,6 +856,10 @@
     localStorage.removeItem(TOKEN_KEY);
     document.getElementById("sync-token").value = "";
     setSyncStatus("Token entfernt. Daten bleiben lokal in diesem Browser.");
+  });
+
+  document.getElementById("btn-sync-close").addEventListener("click", function () {
+    dialog.close();
   });
 
   document.getElementById("btn-sync-pull").addEventListener("click", function () {
