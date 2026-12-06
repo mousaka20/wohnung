@@ -23,7 +23,10 @@
           "preis": "800",
           "material": "",
           "sterne": null,
-          "kommentar": "3er Sofa ca. CHF 800.–"
+          "kommentar": "3er Sofa ca. CHF 800.–",
+          "bilder": [
+            "img/ideen-06.jpg"
+          ]
         },
         {
           "titel": "VIMLE Serie (3er Sofa)",
@@ -32,7 +35,10 @@
           "preis": "800",
           "material": "",
           "sterne": null,
-          "kommentar": "3er Sofa ca. CHF 800.–"
+          "kommentar": "3er Sofa ca. CHF 800.–",
+          "bilder": [
+            "img/ideen-07.jpg"
+          ]
         },
         {
           "titel": "EKTORP Serie (3er Sofa)",
@@ -41,7 +47,10 @@
           "preis": "800",
           "material": "",
           "sterne": null,
-          "kommentar": "3er Sofa ca. CHF 800.–"
+          "kommentar": "3er Sofa ca. CHF 800.–",
+          "bilder": [
+            "img/ideen-08.jpg"
+          ]
         },
         {
           "titel": "Sit & More",
@@ -50,7 +59,10 @@
           "preis": "2100",
           "material": "",
           "sterne": null,
-          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel: elektrisch CHF 2100.– / manuell CHF 1100.–"
+          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel: elektrisch CHF 2100.– / manuell CHF 1100.–",
+          "bilder": [
+            "img/ideen-09.jpg"
+          ]
         },
         {
           "titel": "Valdera",
@@ -59,7 +71,10 @@
           "preis": "2100",
           "material": "",
           "sterne": null,
-          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel CHF 2100.–; Sitztiefe 53 cm"
+          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel CHF 2100.–; Sitztiefe 53 cm",
+          "bilder": [
+            "img/ideen-10.jpg"
+          ]
         },
         {
           "titel": "Palace (Relaxsofa)",
@@ -68,7 +83,10 @@
           "preis": "3000",
           "material": "",
           "sterne": null,
-          "kommentar": "2er Sofa ca. CHF 3000.– / 1er Element CHF 2900.–; über 200 Sofa-Varianten und über 200 Bezüge; Sitztiefe 53 cm (mit Rückenlehne unten); B/H/T 140 (204) x 81 x 92 cm"
+          "kommentar": "2er Sofa ca. CHF 3000.– / 1er Element CHF 2900.–; über 200 Sofa-Varianten und über 200 Bezüge; Sitztiefe 53 cm (mit Rückenlehne unten); B/H/T 140 (204) x 81 x 92 cm",
+          "bilder": [
+            "img/ideen-11.jpg"
+          ]
         },
         {
           "titel": "Butterfly",
@@ -77,7 +95,10 @@
           "preis": "",
           "material": "",
           "sterne": null,
-          "kommentar": "2er Sofa ca. CHF 5000.– bis 6000.–; Sitztiefe 51 cm; Breite 200 / 220 / 240 cm"
+          "kommentar": "2er Sofa ca. CHF 5000.– bis 6000.–; Sitztiefe 51 cm; Breite 200 / 220 / 240 cm",
+          "bilder": [
+            "img/ideen-12.jpg"
+          ]
         },
         {
           "titel": "Chenille (Dieter Knoll)",
@@ -86,7 +107,10 @@
           "preis": "",
           "material": "",
           "sterne": null,
-          "kommentar": "Sessel, 2er und 3er Sofa; ca. CHF 1500.– bis 3000.–; Beige oder Braun; Sitztiefe 54 cm"
+          "kommentar": "Sessel, 2er und 3er Sofa; ca. CHF 1500.– bis 3000.–; Beige oder Braun; Sitztiefe 54 cm",
+          "bilder": [
+            "img/ideen-13.jpg"
+          ]
         },
         {
           "titel": "I-Monia (Intertime)",
@@ -95,7 +119,10 @@
           "preis": "",
           "material": "",
           "sterne": null,
-          "kommentar": "2er, 2.5er, 3er und 4er Sofa; ca. CHF 6000.– bis 9000.–; Beige oder Braun; Sitztiefe 53 cm"
+          "kommentar": "2er, 2.5er, 3er und 4er Sofa; ca. CHF 6000.– bis 9000.–; Beige oder Braun; Sitztiefe 53 cm",
+          "bilder": [
+            "img/ideen-14.jpg"
+          ]
         },
         {
           "titel": "Cosio (Dieter Knoll)",
@@ -104,7 +131,10 @@
           "preis": "",
           "material": "",
           "sterne": null,
-          "kommentar": "2er, 2.5er und 3er Sofa; ca. CHF 2000.– bis 4000.–; Sitztiefe 55 cm oder 61 cm"
+          "kommentar": "2er, 2.5er und 3er Sofa; ca. CHF 2000.– bis 4000.–; Sitztiefe 55 cm oder 61 cm",
+          "bilder": [
+            "img/ideen-15.jpg"
+          ]
         }
       ]
     },
@@ -148,7 +178,13 @@
           "preis": "1800",
           "material": "",
           "sterne": null,
-          "kommentar": "Aus Ideen-Mappe; Anbieter unbekannt. 3x 1 m breit, 1x 50 cm (ganz links), offener Mittelteil und eine Spiegeltür. Viele andere Griffe möglich, Mittelteil auch in Weiss möglich. Inneneinrichtung wählbar: Tablare, Kleiderstangen, Schubladen. Weitere Idee daraus: Fernseher verstecken (ausfahrbarer TV-Schrank)."
+          "kommentar": "Aus Ideen-Mappe; Anbieter unbekannt. 3x 1 m breit, 1x 50 cm (ganz links), offener Mittelteil und eine Spiegeltür. Viele andere Griffe möglich, Mittelteil auch in Weiss möglich. Inneneinrichtung wählbar: Tablare, Kleiderstangen, Schubladen. Weitere Idee daraus: Fernseher verstecken (ausfahrbarer TV-Schrank).",
+          "bilder": [
+            "img/ideen-02.jpg",
+            "img/ideen-03.jpg",
+            "img/ideen-04.jpg",
+            "img/ideen-05.jpg"
+          ]
         }
       ]
     },
