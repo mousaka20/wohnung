@@ -1,0 +1,225 @@
+{
+  "pages": {
+    "sofa-sessel": {
+      "req": {
+        "material": "",
+        "kosten": "",
+        "a1": "",
+        "a2": "",
+        "a3": "",
+        "a4": "",
+        "a5": "",
+        "a6": "",
+        "a7": "",
+        "a8": "",
+        "a9": "",
+        "a10": ""
+      },
+      "results": [
+        {
+          "titel": "SALTSJÖBADEN Serie (3er Sofa)",
+          "anbieter": "IKEA",
+          "url": "",
+          "preis": "800",
+          "material": "",
+          "sterne": null,
+          "kommentar": "3er Sofa ca. CHF 800.–"
+        },
+        {
+          "titel": "VIMLE Serie (3er Sofa)",
+          "anbieter": "IKEA",
+          "url": "https://www.ikea.com/ch/de/planners/vimle-planner/",
+          "preis": "800",
+          "material": "",
+          "sterne": null,
+          "kommentar": "3er Sofa ca. CHF 800.–"
+        },
+        {
+          "titel": "EKTORP Serie (3er Sofa)",
+          "anbieter": "IKEA",
+          "url": "",
+          "preis": "800",
+          "material": "",
+          "sterne": null,
+          "kommentar": "3er Sofa ca. CHF 800.–"
+        },
+        {
+          "titel": "Sit & More",
+          "anbieter": "XXXLutz",
+          "url": "",
+          "preis": "2100",
+          "material": "",
+          "sterne": null,
+          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel: elektrisch CHF 2100.– / manuell CHF 1100.–"
+        },
+        {
+          "titel": "Valdera",
+          "anbieter": "XXXLutz",
+          "url": "",
+          "preis": "2100",
+          "material": "",
+          "sterne": null,
+          "kommentar": "3er Sofa ca. CHF 2100.– / Sessel CHF 2100.–; Sitztiefe 53 cm"
+        },
+        {
+          "titel": "Palace (Relaxsofa)",
+          "anbieter": "Diga",
+          "url": "",
+          "preis": "3000",
+          "material": "",
+          "sterne": null,
+          "kommentar": "2er Sofa ca. CHF 3000.– / 1er Element CHF 2900.–; über 200 Sofa-Varianten und über 200 Bezüge; Sitztiefe 53 cm (mit Rückenlehne unten); B/H/T 140 (204) x 81 x 92 cm"
+        },
+        {
+          "titel": "Butterfly",
+          "anbieter": "Mooris.ch",
+          "url": "",
+          "preis": "",
+          "material": "",
+          "sterne": null,
+          "kommentar": "2er Sofa ca. CHF 5000.– bis 6000.–; Sitztiefe 51 cm; Breite 200 / 220 / 240 cm"
+        },
+        {
+          "titel": "Chenille (Dieter Knoll)",
+          "anbieter": "XXXLutz",
+          "url": "",
+          "preis": "",
+          "material": "",
+          "sterne": null,
+          "kommentar": "Sessel, 2er und 3er Sofa; ca. CHF 1500.– bis 3000.–; Beige oder Braun; Sitztiefe 54 cm"
+        },
+        {
+          "titel": "I-Monia (Intertime)",
+          "anbieter": "Pfister",
+          "url": "",
+          "preis": "",
+          "material": "",
+          "sterne": null,
+          "kommentar": "2er, 2.5er, 3er und 4er Sofa; ca. CHF 6000.– bis 9000.–; Beige oder Braun; Sitztiefe 53 cm"
+        },
+        {
+          "titel": "Cosio (Dieter Knoll)",
+          "anbieter": "Pfister",
+          "url": "",
+          "preis": "",
+          "material": "",
+          "sterne": null,
+          "kommentar": "2er, 2.5er und 3er Sofa; ca. CHF 2000.– bis 4000.–; Sitztiefe 55 cm oder 61 cm"
+        }
+      ]
+    },
+    "esstisch": {
+      "req": {
+        "material": "",
+        "kosten": "",
+        "a1": "",
+        "a2": "",
+        "a3": "",
+        "a4": "",
+        "a5": "",
+        "a6": "",
+        "a7": "",
+        "a8": "",
+        "a9": "",
+        "a10": ""
+      },
+      "results": []
+    },
+    "schrank": {
+      "req": {
+        "material": "",
+        "kosten": "",
+        "a1": "",
+        "a2": "",
+        "a3": "",
+        "a4": "",
+        "a5": "",
+        "a6": "",
+        "a7": "",
+        "a8": "",
+        "a9": "",
+        "a10": ""
+      },
+      "results": [
+        {
+          "titel": "Einbauschrank-Idee (offener Mittelteil, Spiegeltür)",
+          "anbieter": "",
+          "url": "",
+          "preis": "1800",
+          "material": "",
+          "sterne": null,
+          "kommentar": "Aus Ideen-Mappe; Anbieter unbekannt. 3x 1 m breit, 1x 50 cm (ganz links), offener Mittelteil und eine Spiegeltür. Viele andere Griffe möglich, Mittelteil auch in Weiss möglich. Inneneinrichtung wählbar: Tablare, Kleiderstangen, Schubladen. Weitere Idee daraus: Fernseher verstecken (ausfahrbarer TV-Schrank)."
+        }
+      ]
+    },
+    "lampen": {
+      "req": {
+        "material": "",
+        "kosten": "",
+        "a1": "",
+        "a2": "",
+        "a3": "",
+        "a4": "",
+        "a5": "",
+        "a6": "",
+        "a7": "",
+        "a8": "",
+        "a9": "",
+        "a10": ""
+      },
+      "results": []
+    }
+  },
+  "fragen": [
+    {
+      "raum": "Wohnung",
+      "frage": "Raumhöhe?",
+      "antwort": ""
+    },
+    {
+      "raum": "Wohnung",
+      "frage": "Lampenanschlüsse an Decke. Wo?",
+      "antwort": ""
+    },
+    {
+      "raum": "Wohnung",
+      "frage": "Internetanschluss wo?",
+      "antwort": ""
+    },
+    {
+      "raum": "Wohnzimmer",
+      "frage": "Grösse alter Schrank?",
+      "antwort": ""
+    },
+    {
+      "raum": "Zimmer 3",
+      "frage": "Wer?",
+      "antwort": ""
+    },
+    {
+      "raum": "Zimmer 2",
+      "frage": "Wer?",
+      "antwort": ""
+    },
+    {
+      "raum": "Galerie",
+      "frage": "Bank / Pflanzen / Schuhgestell möglich?",
+      "antwort": ""
+    },
+    {
+      "raum": "Reduit",
+      "frage": "Gestell schon eingebaut?",
+      "antwort": ""
+    },
+    {
+      "raum": "Küche",
+      "frage": "Wand Richtung WC: Schrank, offenes Gestell oder Sideboard?",
+      "antwort": ""
+    },
+    {
+      "raum": "Nasszonen",
+      "frage": "Farbe Platten?",
+      "antwort": ""
+    }
+  ]
+}
