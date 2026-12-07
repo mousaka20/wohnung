@@ -197,6 +197,24 @@
   </div>
 </dialog>
 
+<dialog id="ergebnis-edit-dialog">
+  <h3>Suchresultat bearbeiten</h3>
+  <div class="res-form-grid">
+    <div class="field"><label for="edit-res-titel">Bezeichnung *</label><input id="edit-res-titel" type="text"></div>
+    <div class="field"><label for="edit-res-anbieter">Anbieter *</label><input id="edit-res-anbieter" type="text"></div>
+    <div class="field"><label for="edit-res-url">Link zum Anbieter</label><input id="edit-res-url" type="url" placeholder="https://..."></div>
+    <div class="field"><label for="edit-res-preis">Preis (CHF)</label><input id="edit-res-preis" type="number" min="0" step="0.05"></div>
+    <div class="field"><label for="edit-res-material">Material</label><select id="edit-res-material"></select></div>
+    <div class="field"><label for="edit-res-sterne">Eigene Bewertung (1–5 Sterne)</label><select id="edit-res-sterne"></select></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-kommentar">Kommentar</label><input id="edit-res-kommentar" type="text"></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>
+  </div>
+  <div class="form-actions">
+    <button id="btn-res-edit-save">Änderungen speichern</button>
+    <button id="btn-res-edit-cancel" class="secondary">Abbrechen</button>
+  </div>
+</dialog>
+
 <dialog id="sync-dialog">
   <h3>Gemeinsame Datenquelle (GitHub)</h3>
   <p class="hint">
@@ -524,7 +542,7 @@
           '<td>' + stars + '</td>' +
           '<td><span class="rating-badge ' + ev.cls + '">' + esc(ev.label) + '</span>' +
             '<div class="match-details">' + details + '</div></td>' +
-          '<td><button class="danger" data-del="' + idx + '">Löschen</button></td>' +
+          '<td><div class="btn-row"><button class="secondary small" data-edit="' + idx + '">Bearbeiten</button><button class="danger small" data-del="' + idx + '">Löschen</button></div></td>' +
         '</tr>';
     }).join("");
     return '' +
@@ -651,6 +669,12 @@
           saveData();
           renderPage();
         }
+      });
+    });
+
+    app.querySelectorAll("[data-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openErgebnisEditDialog(pageId, parseInt(btn.getAttribute("data-edit"), 10));
       });
     });
   }
@@ -866,6 +890,66 @@
   document.getElementById("btn-edit-cancel").addEventListener("click", function () {
     editIdx = -1;
     editDialog.close();
+  });
+
+  /* ---------- Suchresultat-Bearbeiten-Dialog ---------- */
+
+  var resEditDialog = document.getElementById("ergebnis-edit-dialog");
+  var resEditPageId = null;
+  var resEditIdx = -1;
+
+  function openErgebnisEditDialog(pageId, idx) {
+    var results = data.pages[pageId].results;
+    if (idx < 0 || idx >= results.length) return;
+    resEditPageId = pageId;
+    resEditIdx = idx;
+    var r = results[idx];
+    document.getElementById("edit-res-titel").value = r.titel || "";
+    document.getElementById("edit-res-anbieter").value = r.anbieter || "";
+    document.getElementById("edit-res-url").value = r.url || "";
+    document.getElementById("edit-res-preis").value = (r.preis == null) ? "" : r.preis;
+    document.getElementById("edit-res-material").innerHTML =
+      ['<option value="">–</option>'].concat(MATERIALS.map(function (m) {
+        return '<option value="' + m + '"' + (r.material === m ? " selected" : "") + ">" + m + "</option>";
+      })).join("");
+    var sterneOpts = '<option value="">–</option>';
+    for (var si = 1; si <= 5; si++) {
+      sterneOpts += '<option value="' + si + '"' + (Number(r.sterne) === si ? " selected" : "") + '>' + si + '</option>';
+    }
+    document.getElementById("edit-res-sterne").innerHTML = sterneOpts;
+    document.getElementById("edit-res-kommentar").value = r.kommentar || "";
+    document.getElementById("edit-res-bilder").value = (Array.isArray(r.bilder) ? r.bilder : []).join(", ");
+    resEditDialog.showModal();
+  }
+
+  document.getElementById("btn-res-edit-save").addEventListener("click", function () {
+    if (!resEditPageId || resEditIdx < 0) return;
+    var titel = document.getElementById("edit-res-titel").value.trim();
+    var anbieter = document.getElementById("edit-res-anbieter").value.trim();
+    if (!titel || !anbieter) {
+      alert("Bitte mindestens Bezeichnung und Anbieter ausfüllen.");
+      return;
+    }
+    var r = data.pages[resEditPageId].results[resEditIdx];
+    r.titel = titel;
+    r.anbieter = anbieter;
+    r.url = document.getElementById("edit-res-url").value.trim();
+    r.preis = document.getElementById("edit-res-preis").value;
+    r.material = document.getElementById("edit-res-material").value;
+    r.sterne = parseInt(document.getElementById("edit-res-sterne").value, 10) || null;
+    r.kommentar = document.getElementById("edit-res-kommentar").value.trim();
+    r.bilder = document.getElementById("edit-res-bilder").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    saveData();
+    resEditPageId = null;
+    resEditIdx = -1;
+    resEditDialog.close();
+    renderPage();
+  });
+
+  document.getElementById("btn-res-edit-cancel").addEventListener("click", function () {
+    resEditPageId = null;
+    resEditIdx = -1;
+    resEditDialog.close();
   });
 
   /* ---------- Sync-Dialog (GitHub als gemeinsame Datenquelle) ---------- */
