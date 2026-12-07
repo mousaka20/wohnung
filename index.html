@@ -142,6 +142,7 @@
   dialog.bild-viewer .bild-caption { font-size: .82rem; color: var(--muted); text-align: center; margin-top: .4rem; }
   #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
   #sync-status.error { color: var(--bad); }
+  #sb-status.error { color: var(--bad); }
   #update-banner {
     display: flex; align-items: center; justify-content: center; gap: .6rem;
     flex-wrap: wrap;
@@ -216,7 +217,23 @@
 </dialog>
 
 <dialog id="sync-dialog">
-  <h3>Gemeinsame Datenquelle (GitHub)</h3>
+  <h3>Automatische Synchronisation</h3>
+  <p class="hint" id="sb-hint">Supabase ist in dieser Kopie der Seite noch nicht aktiviert.</p>
+  <div id="sb-login-row">
+    <div class="field">
+      <label for="sb-email">E-Mail-Adresse</label>
+      <input id="sb-email" type="email" placeholder="name@example.com">
+    </div>
+    <div class="form-actions">
+      <button id="btn-sb-login">Login-Link senden</button>
+    </div>
+  </div>
+  <div class="form-actions" id="sb-logout-row" hidden>
+    <button id="btn-sb-logout" class="danger small">Abmelden</button>
+  </div>
+  <p id="sb-status"></p>
+  <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border);">
+  <h3>Alt: Gemeinsame Datenquelle (GitHub)</h3>
   <p class="hint">
     Die gemeinsamen Daten werden als <code>data.json</code> direkt im GitHub-Repo
     (<strong>mousaka20/wohnung</strong>) gespeichert.<br><br>
@@ -247,6 +264,8 @@
   <p class="bild-caption">Klick ausserhalb des Bildes zum Schliessen</p>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 (function () {
   "use strict";
@@ -269,6 +288,12 @@
   var DATA_FILE = "data.json";
   var RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/" + DATA_FILE;
   var API_BASE = "https://api.github.com/repos/" + REPO + "/contents/" + DATA_FILE;
+
+  /* Supabase: automatische Synchronisation fuer alle Geraete (Login per E-Mail-Link).
+     Beide Werte aus den Supabase-Projekteinstellungen eintragen (siehe SUPABASE_SETUP.md).
+     Leer lassen, solange der GitHub-Sync verwendet werden soll. */
+  var SUPABASE_URL = "";
+  var SUPABASE_ANON_KEY = "";
 
   /* ---------- Standardfragen (beide Excel-Listen vereint) ---------- */
 
@@ -376,6 +401,7 @@
 
   function saveData() {
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    scheduleSbPush();
   }
 
   function loadToken() {
@@ -952,6 +978,136 @@
     resEditDialog.close();
   });
 
+  /* ---------- Supabase: automatische Synchronisation ---------- */
+
+  var sbClient = null;
+  var sbUser = null;          // E-Mail-Adresse, wenn angemeldet
+  var sbApplyingRemote = false;
+  var sbPushTimer = null;
+  var SB_TABLE = "moebelplanung_data";
+
+  function sbConfigured() {
+    return !!(SUPABASE_URL && SUPABASE_ANON_KEY &&
+      typeof window.supabase !== "undefined" && window.supabase.createClient);
+  }
+
+  function setSbStatus(t, isError) {
+    var el = document.getElementById("sb-status");
+    if (el) {
+      el.textContent = t;
+      el.classList.toggle("error", !!isError);
+    }
+  }
+
+  function updateSbUI() {
+    var hint = document.getElementById("sb-hint");
+    var loginRow = document.getElementById("sb-login-row");
+    var logoutRow = document.getElementById("sb-logout-row");
+    if (!hint) return;
+    if (!sbConfigured()) {
+      hint.textContent = "Supabase ist in dieser Kopie der Seite noch nicht aktiviert \u2013 in index.html SUPABASE_URL und SUPABASE_ANON_KEY eintragen (siehe SUPABASE_SETUP.md). Bis dahin gilt der GitHub-Sync.";
+      loginRow.hidden = true;
+      logoutRow.hidden = true;
+      return;
+    }
+    hint.textContent = sbUser
+      ? "Angemeldet als " + sbUser + " \u2013 Aenderungen werden automatisch gespeichert und auf allen Geraeten geladen."
+      : "Angemeldete Geraete halten die Daten automatisch aktuell \u2013 kein Token, kein Klicken. Einmalig pro Geraet mit E-Mail-Link anmelden:";
+    loginRow.hidden = !!sbUser;
+    logoutRow.hidden = !sbUser;
+  }
+
+  function scheduleSbPush() {
+    if (!sbClient || !sbUser || sbApplyingRemote) return;
+    if (sbPushTimer) clearTimeout(sbPushTimer);
+    sbPushTimer = setTimeout(function () { sbPush(); }, 1500);
+  }
+
+  function sbPush() {
+    if (!sbClient || !sbUser) return;
+    sbClient.from(SB_TABLE).upsert({ id: 1, data: data })
+      .then(function (res) {
+        if (res.error) {
+          setSbStatus("Nicht synchronisiert: " + res.error.message + " \u2013 wird beim naechsten Speichern erneut versucht.", true);
+        } else {
+          setSbStatus("Automatisch gespeichert \u2713 (" + new Date().toLocaleTimeString("de-CH") + ")");
+        }
+      });
+  }
+
+  function sbPull(silent) {
+    if (!sbClient || !sbUser) return;
+    sbClient.from(SB_TABLE).select("data").eq("id", 1).maybeSingle()
+      .then(function (res) {
+        if (res.error) {
+          if (!silent) setSbStatus("Fehler beim Laden: " + res.error.message, true);
+          return;
+        }
+        var row = res.data;
+        if (row && row.data && row.data.pages) {
+          var remote = JSON.stringify(normalizeData(row.data));
+          if (remote !== JSON.stringify(data)) {
+            sbApplyingRemote = true;
+            data = normalizeData(row.data);
+            saveData();
+            sbApplyingRemote = false;
+            renderPage();
+            setSbStatus("Aktuelle Daten geladen \u2713");
+          } else if (!silent) {
+            setSbStatus("Bereits aktuell \u2713");
+          }
+        } else {
+          // Server noch leer: lokale Daten erstmals hochladen (Migration vom GitHub-/Lokalstand).
+          sbPush();
+          setSbStatus("Server leer \u2013 lokale Daten hochgeladen \u2713");
+        }
+      });
+  }
+
+  function initSupabase() {
+    updateSbUI();
+    if (!sbConfigured()) return;
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    sbClient.auth.getSession().then(function (res) {
+      sbUser = (res.data && res.data.session && res.data.session.user &&
+                res.data.session.user.email) || null;
+      updateSbUI();
+      if (sbUser) sbPull(true);
+    });
+
+    sbClient.auth.onAuthStateChange(function (evt, session) {
+      sbUser = (session && session.user && session.user.email) || null;
+      updateSbUI();
+      if (sbUser && evt === "SIGNED_IN") sbPull(true);
+    });
+
+    document.getElementById("btn-sb-login").addEventListener("click", function () {
+      var email = (document.getElementById("sb-email").value || "").trim();
+      if (!email) {
+        setSbStatus("Bitte eine E-Mail-Adresse eingeben.", true);
+        return;
+      }
+      sbClient.auth.signInWithOtp({ email: email }).then(function (res) {
+        if (res.error) setSbStatus("Fehler: " + res.error.message, true);
+        else setSbStatus("Login-Link an " + email + " gesendet \u2013 im Postfach oeffnen und darin klicken.");
+      });
+    });
+
+    document.getElementById("btn-sb-logout").addEventListener("click", function () {
+      sbClient.auth.signOut().then(function () {
+        sbUser = null;
+        updateSbUI();
+        setSbStatus("Abgemeldet. Die Daten bleiben lokal und auf dem Server.");
+      });
+    });
+
+    // Beim Zurueckkehren zum Tab automatisch aktualisieren.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) sbPull(true);
+    });
+  }
+
   /* ---------- Sync-Dialog (GitHub als gemeinsame Datenquelle) ---------- */
 
   var dialog = document.getElementById("sync-dialog");
@@ -959,6 +1115,7 @@
   var banner = document.getElementById("update-banner");
 
   function openSyncDialog() {
+    updateSbUI();
     var cfg = loadToken();
     document.getElementById("sync-token").value = cfg.token;
     syncStatus.classList.remove("error");
@@ -1059,6 +1216,7 @@
   /* ---------- Hinweis, wenn GitHub-Daten abweichen ---------- */
 
   function checkForRemoteUpdate() {
+    if (sbConfigured()) return; // Supabase aktiv: GitHub-Daten sind veraltet
     fetch(RAW_URL + "?t=" + Date.now())
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (payload) {
@@ -1109,6 +1267,7 @@
   window.addEventListener("hashchange", renderPage);
   renderPage();
   checkForRemoteUpdate();
+  initSupabase();
 })();
 </script>
 </body>
