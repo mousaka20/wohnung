@@ -1,1274 +1,1275 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Möbelplanung</title>
-<style>
-  :root {
-    --primary: #6d4aff;
-    --primary-dark: #5a3ae0;
-    --bg: #f6f5fa;
-    --card: #ffffff;
-    --text: #1f1d2b;
-    --muted: #6b6880;
-    --border: #e3e1ee;
-    --ok: #1d9a5b;
-    --warn: #d97706;
-    --bad: #dc2626;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-  }
-  header {
-    background: var(--primary);
-    color: #fff;
-    padding: 1rem 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .75rem;
-  }
-  header h1 { font-size: 1.25rem; font-weight: 600; }
-  nav { display: flex; gap: .25rem; flex-wrap: wrap; }
-  nav a {
-    color: #fff;
-    text-decoration: none;
-    padding: .45rem .85rem;
-    border-radius: 8px;
-    font-size: .95rem;
-    transition: background .15s;
-  }
-  nav a:hover { background: rgba(255,255,255,.15); }
-  nav a.active { background: rgba(255,255,255,.28); font-weight: 600; }
-  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
-  h2 { font-size: 1.35rem; margin-bottom: .25rem; }
-  .subtitle { color: var(--muted); margin-bottom: 1.5rem; font-size: .95rem; }
-  section.card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 3px rgba(30, 20, 80, .06);
-  }
-  section.card > h3 {
-    font-size: 1.05rem;
-    margin-bottom: 1rem;
-    padding-bottom: .5rem;
-    border-bottom: 2px solid var(--primary);
-    display: inline-block;
-  }
-  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
-  .field label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: .25rem; }
-  .field input, .field select {
-    width: 100%;
-    padding: .55rem .7rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: .95rem;
-    background: #fff;
-  }
-  .field input:focus, .field select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
-  .req-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
-  button {
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    padding: .55rem 1.1rem;
-    border-radius: 8px;
-    font-size: .92rem;
-    cursor: pointer;
-    transition: background .15s;
-  }
-  button:hover { background: var(--primary-dark); }
-  button.secondary { background: #eceafc; color: var(--primary); font-weight: 600; }
-  button.secondary:hover { background: #dedbf8; }
-  button.danger { background: #fee2e2; color: var(--bad); font-weight: 600; }
-  button.danger:hover { background: #fecaca; }
-  button.small { padding: .35rem .7rem; font-size: .82rem; }
-  .btn-row { display: flex; gap: .35rem; flex-wrap: wrap; }
-  .form-actions { margin-top: 1rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
-  .saved-msg { color: var(--ok); font-size: .88rem; opacity: 0; transition: opacity .3s; }
-  .saved-msg.show { opacity: 1; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
-  .rating-badge {
-    display: inline-block;
-    padding: .15rem .55rem;
-    border-radius: 999px;
-    font-size: .8rem;
-    font-weight: 600;
-  }
-  .rating-good { background: #dcfce7; color: var(--ok); }
-  .rating-mid { background: #fef3c7; color: var(--warn); }
-  .rating-bad { background: #fee2e2; color: var(--bad); }
-  .match-details { font-size: .8rem; color: var(--muted); margin-top: .15rem; }
-  .match-details span.ok { color: var(--ok); }
-  .match-details span.bad { color: var(--bad); }
-  a.result-link { color: var(--primary); text-decoration: none; font-weight: 600; }
-  a.result-link:hover { text-decoration: underline; }
-  .res-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
-  .empty-note { color: var(--muted); font-style: italic; padding: .75rem 0; }
-  .result-bilder { display: flex; gap: .4rem; margin-top: .4rem; flex-wrap: wrap; }
-  .result-bilder img {
-    width: 72px; height: 54px; object-fit: cover;
-    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
-    transition: outline .15s;
-  }
-  .result-bilder img:hover { outline: 2px solid var(--primary); }
-  dialog {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    max-width: 520px;
-    width: 92%;
-  }
-  dialog::backdrop { background: rgba(20, 15, 50, .45); }
-  dialog h3 { margin-bottom: 1rem; }
-  dialog .field { margin-bottom: .8rem; }
-  dialog p.hint { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
-  dialog.bild-viewer {
-    max-width: min(94vw, 1100px);
-    padding: .6rem;
-  }
-  dialog.bild-viewer img { width: 100%; height: auto; border-radius: 8px; display: block; }
-  dialog.bild-viewer .bild-caption { font-size: .82rem; color: var(--muted); text-align: center; margin-top: .4rem; }
-  #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
-  #sync-status.error { color: var(--bad); }
-  #sb-status.error { color: var(--bad); }
-  #update-banner {
-    display: flex; align-items: center; justify-content: center; gap: .6rem;
-    flex-wrap: wrap;
-    background: #fef3c7; color: #92400e;
-    padding: .55rem 1rem; font-size: .9rem;
-    border-bottom: 1px solid #f0d488;
-  }
-  #update-banner[hidden] { display: none; }
-  .fragen-table td.antwort { width: 32%; }
-  .fragen-table input {
-    width: 100%;
-    padding: .45rem .6rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: .92rem;
-    background: #fff;
-  }
-  .fragen-table input:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
-  @media (max-width: 640px) {
-    table { display: block; overflow-x: auto; }
-  }
-</style>
-</head>
-<body>
-<header>
-  <h1>🏠 Möbelplanung</h1>
-  <nav id="main-nav"></nav>
-</header>
-<div id="update-banner" hidden>
-  <span>⚠︎ Die Daten hier unterscheiden sich von den Daten auf GitHub – laden ersetzt lokale Änderungen.</span>
-  <button id="btn-banner-load" class="small">Vom GitHub laden</button>
-  <button id="btn-banner-dismiss" class="secondary small">Später</button>
-</div>
-<main id="app"></main>
-
-<dialog id="frage-edit-dialog">
-  <h3>Frage bearbeiten</h3>
-  <div class="field">
-    <label for="edit-frage-raum">Raum</label>
-    <input id="edit-frage-raum" type="text" placeholder="z.B. Wohnzimmer">
-  </div>
-  <div class="field">
-    <label for="edit-frage-frage">Frage</label>
-    <input id="edit-frage-frage" type="text" placeholder="z.B. Raumhöhe?">
-  </div>
-  <div class="field">
-    <label for="edit-frage-antwort">Antwort</label>
-    <input id="edit-frage-antwort" type="text" placeholder="Antwort…">
-  </div>
-  <div class="form-actions">
-    <button id="btn-edit-save">Änderungen speichern</button>
-    <button id="btn-edit-cancel" class="secondary">Abbrechen</button>
-  </div>
-</dialog>
-
-<dialog id="ergebnis-edit-dialog">
-  <h3>Suchresultat bearbeiten</h3>
-  <div class="res-form-grid">
-    <div class="field"><label for="edit-res-titel">Bezeichnung *</label><input id="edit-res-titel" type="text"></div>
-    <div class="field"><label for="edit-res-anbieter">Anbieter *</label><input id="edit-res-anbieter" type="text"></div>
-    <div class="field"><label for="edit-res-url">Link zum Anbieter</label><input id="edit-res-url" type="url" placeholder="https://..."></div>
-    <div class="field"><label for="edit-res-preis">Preis (CHF)</label><input id="edit-res-preis" type="number" min="0" step="0.05"></div>
-    <div class="field"><label for="edit-res-material">Material</label><select id="edit-res-material"></select></div>
-    <div class="field"><label for="edit-res-sterne">Eigene Bewertung (1–5 Sterne)</label><select id="edit-res-sterne"></select></div>
-    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-kommentar">Kommentar</label><input id="edit-res-kommentar" type="text"></div>
-    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>
-  </div>
-  <div class="form-actions">
-    <button id="btn-res-edit-save">Änderungen speichern</button>
-    <button id="btn-res-edit-cancel" class="secondary">Abbrechen</button>
-  </div>
-</dialog>
-
-<dialog id="sync-dialog">
-  <h3>Automatische Synchronisation</h3>
-  <p class="hint" id="sb-hint">Supabase ist in dieser Kopie der Seite noch nicht aktiviert.</p>
-  <div id="sb-login-row">
-    <div class="field">
-      <label for="sb-email">E-Mail-Adresse</label>
-      <input id="sb-email" type="email" placeholder="name@example.com">
-    </div>
-    <div class="form-actions">
-      <button id="btn-sb-login">Login-Link senden</button>
-    </div>
-  </div>
-  <div class="form-actions" id="sb-logout-row" hidden>
-    <button id="btn-sb-logout" class="danger small">Abmelden</button>
-  </div>
-  <p id="sb-status"></p>
-  <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border);">
-  <h3>Alt: Gemeinsame Datenquelle (GitHub)</h3>
-  <p class="hint">
-    Die gemeinsamen Daten werden als <code>data.json</code> direkt im GitHub-Repo
-    (<strong>mousaka20/wohnung</strong>) gespeichert.<br><br>
-    <strong>Lesen:</strong> „Vom GitHub laden“ funktioniert ohne Zugangsdaten –
-    jeder sieht die gemeinsamen Daten.<br><br>
-    <strong>Schreiben:</strong> „Zum GitHub hochladen“ braucht einen Token.
-    Auf github.com: Settings → Developer settings → Personal access tokens →
-    <em>Fine-grained tokens</em> → Token erstellen, Zugriff nur auf dieses Repo,
-    Berechtigung <strong>Contents: Read and write</strong>. Token hier eintragen
-    und speichern – er bleibt lokal im Browser.
-  </p>
-  <div class="field">
-    <label for="sync-token">GitHub-Token (für „Zum GitHub hochladen“)</label>
-    <input id="sync-token" type="password" placeholder="github_pat_...">
-  </div>
-  <div class="form-actions">
-    <button id="btn-sync-save">Token speichern</button>
-    <button id="btn-sync-pull" class="secondary">Vom GitHub laden</button>
-    <button id="btn-sync-push" class="secondary">Zum GitHub hochladen</button>
-    <button id="btn-sync-clear" class="danger">Token entfernen</button>
-    <button id="btn-sync-close" class="secondary">Schliessen</button>
-  </div>
-  <p id="sync-status"></p>
-</dialog>
-
-<dialog id="bild-viewer" class="bild-viewer">
-  <img id="bild-viewer-img" src="" alt="Bild">
-  <p class="bild-caption">Klick ausserhalb des Bildes zum Schliessen</p>
-</dialog>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-(function () {
-  "use strict";
-
-  var PAGES = [
-    { id: "plan",           title: "Plan",            subtitle: "Gesamtübersicht und Planung der Einrichtung.", nonItemPage: true },
-    { id: "sofa-sessel",    title: "Sofa und Sessel", subtitle: "Anforderungen und Suchresultate für Sofas und Sessel." },
-    { id: "esstisch",       title: "Esstisch",        subtitle: "Anforderungen und Suchresultate für den Esstisch." },
-    { id: "schrank",        title: "Schrank",         subtitle: "Anforderungen und Suchresultate für Schränke." },
-    { id: "lampen",         title: "Lampen",          subtitle: "Anforderungen und Suchresultate für Lampen." },
-    { id: "fragen",         title: "Fragen",          subtitle: "Offene Fragen zur Wohnung – Antworten hier erfassen.", nonItemPage: true }
-  ];
-  var MATERIALS = ["Holz", "Stoff", "Leder", "Weiss", "Metall"];
-  var STORE_KEY = "moebelplanung.data.v1";
-  var TOKEN_KEY = "moebelplanung.gh.v1";
-
-  /* GitHub-Datenspeicher */
-  var REPO = "mousaka20/wohnung";
-  var BRANCH = "main";
-  var DATA_FILE = "data.json";
-  var RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/" + DATA_FILE;
-  var API_BASE = "https://api.github.com/repos/" + REPO + "/contents/" + DATA_FILE;
-
-  /* Supabase: automatische Synchronisation fuer alle Geraete (Login per E-Mail-Link).
-     Beide Werte aus den Supabase-Projekteinstellungen eintragen (siehe SUPABASE_SETUP.md).
-     Leer lassen, solange der GitHub-Sync verwendet werden soll. */
-  var SUPABASE_URL = "";
-  var SUPABASE_ANON_KEY = "";
-
-  /* ---------- Standardfragen (beide Excel-Listen vereint) ---------- */
-
-  function defaultQuestions() {
-    return [
-      { raum: "Wohnung", frage: "Raumhöhe?" },
-      { raum: "Wohnung", frage: "Lampenanschlüsse an Decke. Wo?" },
-      { raum: "Wohnung", frage: "Internetanschluss wo?" },
-      { raum: "Wohnzimmer", frage: "Grösse alter Schrank?" },
-      { raum: "Zimmer 3", frage: "Wer?" },
-      { raum: "Zimmer 2", frage: "Wer?" },
-      { raum: "Galerie", frage: "Bank / Pflanzen / Schuhgestell möglich?" },
-      { raum: "Reduit", frage: "Gestell schon eingebaut?" },
-      { raum: "Küche", frage: "Wand Richtung TC: Schrank, offenes Gestell oder Sideboard?" },
-      { raum: "Nasszonen", frage: "Farbe Platten?" }
-    ].map(function (q) {
-      return { raum: q.raum, frage: q.frage, antwort: "" };
-    });
-  }
-
-  /* ---------- Startresultate aus der Ideen-Mappe (Bilder_Ideen.pdf) ---------- */
-
-  function seedSofaResults() {
-    return [
-      { titel: "SALTSJÖBADEN Serie (3er Sofa)", anbieter: "IKEA", url: "", preis: "800", bilder: ["img/ideen-06.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
-      { titel: "VIMLE Serie (3er Sofa)", anbieter: "IKEA", url: "https://www.ikea.com/ch/de/planners/vimle-planner/", preis: "800", bilder: ["img/ideen-07.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
-      { titel: "EKTORP Serie (3er Sofa)", anbieter: "IKEA", url: "", preis: "800", bilder: ["img/ideen-08.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
-      { titel: "Sit & More", anbieter: "XXXLutz", url: "", preis: "2100", bilder: ["img/ideen-09.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 2100.– / Sessel: elektrisch CHF 2100.– / manuell CHF 1100.–" },
-      { titel: "Valdera", anbieter: "XXXLutz", url: "", preis: "2100", bilder: ["img/ideen-10.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 2100.– / Sessel CHF 2100.–; Sitztiefe 53 cm" },
-      { titel: "Palace (Relaxsofa)", anbieter: "Diga", url: "", preis: "3000", bilder: ["img/ideen-11.jpg"], material: "", sterne: null, kommentar: "2er Sofa ca. CHF 3000.– / 1er Element CHF 2900.–; über 200 Sofa-Varianten und über 200 Bezüge; Sitztiefe 53 cm (mit Rückenlehne unten); B/H/T 140 (204) x 81 x 92 cm" },
-      { titel: "Butterfly", anbieter: "Mooris.ch", url: "", preis: "", bilder: ["img/ideen-12.jpg"], material: "", sterne: null, kommentar: "2er Sofa ca. CHF 5000.– bis 6000.–; Sitztiefe 51 cm; Breite 200 / 220 / 240 cm" },
-      { titel: "Chenille (Dieter Knoll)", anbieter: "XXXLutz", url: "", preis: "", bilder: ["img/ideen-13.jpg"], material: "", sterne: null, kommentar: "Sessel, 2er und 3er Sofa; ca. CHF 1500.– bis 3000.–; Beige oder Braun; Sitztiefe 54 cm" },
-      { titel: "I-Monia (Intertime)", anbieter: "Pfister", url: "", preis: "", bilder: ["img/ideen-14.jpg"], material: "", sterne: null, kommentar: "2er, 2.5er, 3er und 4er Sofa; ca. CHF 6000.– bis 9000.–; Beige oder Braun; Sitztiefe 53 cm" },
-      { titel: "Cosio (Dieter Knoll)", anbieter: "Pfister", url: "", preis: "", bilder: ["img/ideen-15.jpg"], material: "", sterne: null, kommentar: "2er, 2.5er und 3er Sofa; ca. CHF 2000.– bis 4000.–; Sitztiefe 55 cm oder 61 cm" }
-    ];
-  }
-
-  function seedSchrankResults() {
-    return [
-      { titel: "Einbauschrank-Idee (offener Mittelteil, Spiegeltür)", anbieter: "", url: "", preis: "1800", bilder: ["img/ideen-02.jpg", "img/ideen-03.jpg", "img/ideen-04.jpg", "img/ideen-05.jpg"], material: "", sterne: null, kommentar: "Aus Ideen-Mappe; Anbieter unbekannt. 3x 1 m breit, 1x 50 cm (ganz links), offener Mittelteil und eine Spiegeltür. Viele andere Griffe möglich, Mittelteil auch in Weiss möglich. Inneneinrichtung wählbar: Tablare, Kleiderstangen, Schubladen. Weitere Idee daraus: Fernseher verstecken (ausfahrbarer TV-Schrank)." }
-    ];
-  }
-
-  /* ---------- Datenspeicher ---------- */
-
-  function emptyPageData() {
-    var req = { material: "", kosten: "" };
-    for (var i = 1; i <= 10; i++) req["a" + i] = "";
-    return { req: req, results: [] };
-  }
-
-  function emptyData() {
-    var d = { pages: {}, fragen: [] };
-    PAGES.forEach(function (p) {
-      if (!p.nonItemPage) d.pages[p.id] = emptyPageData();
-    });
-    d.fragen = defaultQuestions();
-    // Startresultate aus der Ideen-Mappe – nur bei ganz frischen Browsern.
-    // Sie sind normale Daten: editierbar, löschbar und werden über GitHub synchronisiert.
-    d.pages["sofa-sessel"].results = seedSofaResults();
-    d.pages["schrank"].results = seedSchrankResults();
-    return d;
-  }
-
-  function normalizeData(data) {
-    // Stelle sicher, dass alle Item-Seiten und das fragen-Array existieren.
-    PAGES.forEach(function (p) {
-      if (p.nonItemPage) return;
-      if (!data.pages) data.pages = {};
-      if (!data.pages[p.id]) data.pages[p.id] = emptyPageData();
-    });
-    if (!Array.isArray(data.fragen)) {
-      data.fragen = defaultQuestions();
-    } else {
-      data.fragen = data.fragen.map(function (q) {
-        return {
-          raum: q && q.raum != null ? String(q.raum) : "",
-          frage: q && q.frage != null ? String(q.frage) : "",
-          antwort: q && q.antwort != null ? String(q.antwort) : ""
-        };
-      });
-    }
-    // Bilder-Feld normalisieren (fehlend bei alten Datenbeständen)
-    PAGES.forEach(function (p) {
-      if (p.nonItemPage) return;
-      data.pages[p.id].results = data.pages[p.id].results.map(function (r) {
-        if (!Array.isArray(r.bilder)) r.bilder = [];
-        return r;
-      });
-    });
-    return data;
-  }
-
-  function loadData() {
-    try {
-      var raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return emptyData();
-      var data = JSON.parse(raw);
-      if (typeof data !== "object" || data === null) return emptyData();
-      return normalizeData(data);
-    } catch (e) {
-      return emptyData();
-    }
-  }
-
-  function saveData() {
-    localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    scheduleSbPush();
-  }
-
-  function loadToken() {
-    try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || { token: "" }; }
-    catch (e) { return { token: "" }; }
-  }
-
-  /* ---------- Bewertung ---------- */
-
-  function normalize(s) {
-    return (s || "").toString().trim().toLowerCase();
-  }
-
-  function evaluateResult(pageId, r) {
-    var req = data.pages[pageId].req;
-    var checks = [];
-    var score = 0, max = 0;
-
-    // Material
-    if (req.material) {
-      max += 1;
-      var matOk = normalize(r.material) === normalize(req.material);
-      checks.push({
-        label: "Material " + (matOk ? "entspricht" : "weicht ab") + " (Anforderung: " + req.material + ", Angebot: " + (r.material || "—") + ")",
-        ok: matOk,
-        weight: 1
-      });
-      if (matOk) score += 1;
-    }
-
-    // Kosten
-    var budget = parseFloat(String(req.kosten).replace(",", "."));
-    var preis = parseFloat(String(r.preis).replace(",", "."));
-    if (!isNaN(budget) && budget > 0) {
-      max += 1;
-      if (!isNaN(preis)) {
-        var priceOk = preis <= budget;
-        var pct = Math.round((preis / budget) * 100);
-        checks.push({
-          label: "Preis CHF " + preis.toFixed(2) + (priceOk
-            ? " innerhalb des Budgets (CHF " + budget.toFixed(2) + ", " + pct + "%)"
-            : " über Budget (CHF " + budget.toFixed(2) + ", +" + (pct - 100) + "%)"),
-          ok: priceOk,
-          weight: 1
-        });
-        if (priceOk) score += 1;
-      } else {
-        checks.push({ label: "Kein Preis angegeben – Budget CHF " + budget.toFixed(2) + " kann nicht geprüft werden", ok: false, weight: 1 });
-      }
-    }
-
-    // Freitext-Anforderungen: Stichwortsuche in Titel/Kommentar
-    for (var i = 1; i <= 10; i++) {
-      var a = normalize(req["a" + i]);
-      if (!a) continue;
-      max += 1;
-      var haystack = normalize(r.titel + " " + r.anbieter + " " + r.kommentar);
-      var words = a.split(/[\s,;.]+/).filter(function (w) { return w.length >= 3; });
-      var hits = words.filter(function (w) { return haystack.indexOf(w) !== -1; }).length;
-      var ok = words.length > 0 && hits === words.length;
-      var partial = hits > 0;
-      checks.push({
-        label: "Anforderung " + i + ": „" + req["a" + i] + "“ – " +
-               (ok ? "Stichwörter gefunden" : (partial ? "teilweise gefunden" : "nicht bestätigt")) +
-               " (manuell prüfen)",
-        ok: ok,
-        partial: partial && !ok,
-        weight: 1
-      });
-      if (ok) score += 1;
-      else if (partial) score += 0.5;
-    }
-
-    var pct = max > 0 ? Math.round((score / max) * 100) : null;
-    var cls = pct === null ? "rating-mid" : (pct >= 80 ? "rating-good" : (pct >= 50 ? "rating-mid" : "rating-bad"));
-    var label = pct === null ? "keine Anforderungen" : (pct >= 80 ? "passt gut" : (pct >= 50 ? "teilweise passend" : "wenig passend"));
-
-    return {
-      pct: pct,
-      cls: cls,
-      label: label + (pct !== null ? " (" + pct + "%)" : ""),
-      checks: checks
-    };
-  }
-
-  /* ---------- UI ---------- */
-
-  var data = loadData();
-  var app = document.getElementById("app");
-  var nav = document.getElementById("main-nav");
-
-  function currentPageId() {
-    var h = location.hash.replace(/^#\//, "");
-    return PAGES.some(function (p) { return p.id === h; }) ? h : PAGES[0].id;
-  }
-
-  function esc(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  }
-
-  function renderNav() {
-    var cur = currentPageId();
-    nav.innerHTML = PAGES.map(function (p) {
-      return '<a href="#/' + p.id + '" class="' + (p.id === cur ? "active" : "") + '">' + esc(p.title) + "</a>";
-    }).join("") +
-    '<a href="#" id="nav-sync">⚙︎ Speichern</a>';
-    document.getElementById("nav-sync").addEventListener("click", function (e) {
-      e.preventDefault();
-      openSyncDialog();
-    });
-  }
-
-  function reqFormHTML(pageId) {
-    var req = data.pages[pageId].req;
-    var matOpts = ['<option value="">– bitte wählen –</option>'].concat(
-      MATERIALS.map(function (m) {
-        return '<option value="' + m + '"' + (req.material === m ? " selected" : "") + ">" + m + "</option>";
-      })
-    ).join("");
-    var freeFields = "";
-    for (var i = 1; i <= 10; i++) {
-      freeFields +=
-        '<div class="field"><label for="req-a' + i + '">Anforderung ' + i + '</label>' +
-        '<input id="req-a' + i + '" data-field="a' + i + '" type="text" value="' + esc(req["a" + i]) + '"></div>';
-    }
-    return '' +
-      '<div class="grid-form">' +
-        '<div class="field"><label for="req-material">Material</label>' +
-          '<select id="req-material" data-field="material">' + matOpts + '</select></div>' +
-        '<div class="field"><label for="req-kosten">Kosten (CHF)</label>' +
-          '<input id="req-kosten" data-field="kosten" type="number" min="0" step="0.05" placeholder="z.B. 1500" value="' + esc(req.kosten) + '"></div>' +
-        '<div class="req-fields">' + freeFields + '</div>' +
-      '</div>' +
-      '<div class="form-actions">' +
-        '<button id="btn-save-req">Anforderungen speichern</button>' +
-        '<span class="saved-msg" id="req-saved">Gespeichert ✓</span>' +
-      '</div>';
-  }
-
-  function resultsTableHTML(pageId) {
-    var results = data.pages[pageId].results;
-    if (!results.length) {
-      return '<p class="empty-note">Noch keine Suchresultate erfasst. Unten ein Angebot hinzufügen.</p>';
-    }
-    var rows = results.map(function (r, idx) {
-      var ev = evaluateResult(pageId, r);
-      var details = ev.checks.map(function (c) {
-        var cls = c.ok ? "ok" : (c.partial ? "" : "bad");
-        var sign = c.ok ? "✓ " : (c.partial ? "~ " : "✗ ");
-        return '<span class="' + cls + '">' + sign + esc(c.label) + "</span>";
-      }).join("<br>");
-      var stars = r.sterne ? "★".repeat(r.sterne) + "☆".repeat(5 - r.sterne) : "–";
-      return '' +
-        '<tr>' +
-          '<td><strong>' + esc(r.titel) + '</strong>' +
-            (r.kommentar ? '<div class="match-details">' + esc(r.kommentar) + '</div>' : '') +
-            bilderHTML(idx, r) + '</td>' +
-          '<td>' + esc(r.anbieter) + '</td>' +
-          '<td>' + (r.url ? '<a class="result-link" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">zum Angebot ↗</a>' : '–') + '</td>' +
-          '<td>' + (r.preis !== "" && r.preis != null ? "CHF " + esc(r.preis) : "–") + '</td>' +
-          '<td>' + esc(r.material || "–") + '</td>' +
-          '<td>' + stars + '</td>' +
-          '<td><span class="rating-badge ' + ev.cls + '">' + esc(ev.label) + '</span>' +
-            '<div class="match-details">' + details + '</div></td>' +
-          '<td><div class="btn-row"><button class="secondary small" data-edit="' + idx + '">Bearbeiten</button><button class="danger small" data-del="' + idx + '">Löschen</button></div></td>' +
-        '</tr>';
-    }).join("");
-    return '' +
-      '<table>' +
-        '<thead><tr>' +
-          '<th>Angebot</th><th>Anbieter</th><th>Link</th><th>Preis</th><th>Material</th><th>Eigene Bewertung</th><th>Bewertung vs. Anforderungen</th><th></th>' +
-        '</tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
-      '</table>';
-  }
-
-  function newResultFormHTML() {
-    var matOpts = ['<option value="">–</option>'].concat(
-      MATERIALS.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; })
-    ).join("");
-    return '' +
-      '<div class="res-form-grid">' +
-        '<div class="field"><label>Bezeichnung *</label><input id="res-titel" type="text" placeholder="z.B. Ecksofa Lund"></div>' +
-        '<div class="field"><label>Anbieter *</label><input id="res-anbieter" type="text" placeholder="z.B. Pfister"></div>' +
-        '<div class="field"><label>Link zum Anbieter</label><input id="res-url" type="url" placeholder="https://..."></div>' +
-        '<div class="field"><label>Preis (CHF)</label><input id="res-preis" type="number" min="0" step="0.05" placeholder="z.B. 1299"></div>' +
-        '<div class="field"><label>Material</label><select id="res-material">' + matOpts + '</select></div>' +
-        '<div class="field"><label>Eigene Bewertung (1–5 Sterne)</label><select id="res-sterne">' +
-          '<option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' +
-        '</select></div>' +
-        '<div class="field" style="grid-column: 1 / -1;"><label>Kommentar</label><input id="res-kommentar" type="text" placeholder="Notizen zum Angebot"></div>' +
-        '<div class="field" style="grid-column: 1 / -1;"><label>Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>' +
-      '</div>' +
-      '<button id="btn-add-result">Resultat hinzufügen</button>' +
-      '<span class="saved-msg" id="res-saved">Hinzugefügt ✓</span>';
-  }
-
-  function renderPage() {
-    var pageId = currentPageId();
-    var page = PAGES.find(function (p) { return p.id === pageId; });
-    renderNav();
-
-    if (pageId === "fragen") {
-      app.innerHTML = '' +
-        '<h2>' + esc(page.title) + '</h2>' +
-        '<p class="subtitle">' + esc(page.subtitle) + '</p>' +
-        '<section class="card">' +
-          '<h3>Offene Fragen zur Wohnung</h3>' +
-          fragenHTML() +
-        '</section>' +
-        '<section class="card">' +
-          '<h3>Neue Frage erfassen</h3>' +
-          fragenNeuHTML() +
-        '</section>';
-      bindFragenEvents();
-      return;
-    }
-
-    if (pageId === "plan") {
-      renderPlanPage();
-      return;
-    }
-
-    app.innerHTML = '' +
-      '<h2>' + esc(page.title) + '</h2>' +
-      '<p class="subtitle">' + esc(page.subtitle) + '</p>' +
-
-      '<section class="card">' +
-        '<h3>Anforderungen</h3>' +
-        reqFormHTML(pageId) +
-      '</section>' +
-
-      '<section class="card">' +
-        '<h3>Liste mit Suchresultaten</h3>' +
-        resultsTableHTML(pageId) +
-      '</section>' +
-
-      '<section class="card">' +
-        '<h3>Neues Suchresultat erfassen</h3>' +
-        newResultFormHTML() +
-      '</section>';
-
-    bindPageEvents(pageId);
-  }
-
-  function bindPageEvents(pageId) {
-    document.getElementById("btn-save-req").addEventListener("click", function () {
-      var req = data.pages[pageId].req;
-      app.querySelectorAll("[data-field]").forEach(function (el) {
-        req[el.getAttribute("data-field")] = el.value;
-      });
-      saveData();
-      var msg = document.getElementById("req-saved");
-      msg.classList.add("show");
-      setTimeout(function () { msg.classList.remove("show"); }, 1800);
-    });
-
-    document.getElementById("btn-add-result").addEventListener("click", function () {
-      var titel = document.getElementById("res-titel").value.trim();
-      var anbieter = document.getElementById("res-anbieter").value.trim();
-      if (!titel || !anbieter) {
-        alert("Bitte mindestens Bezeichnung und Anbieter ausfüllen.");
-        return;
-      }
-      data.pages[pageId].results.push({
-        titel: titel,
-        anbieter: anbieter,
-        url: document.getElementById("res-url").value.trim(),
-        preis: document.getElementById("res-preis").value,
-        material: document.getElementById("res-material").value,
-        sterne: parseInt(document.getElementById("res-sterne").value, 10) || null,
-        kommentar: document.getElementById("res-kommentar").value.trim(),
-        bilder: document.getElementById("res-bilder").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
-      });
-      saveData();
-      renderPage();
-      var msg = document.getElementById("res-saved");
-      if (msg) {
-        msg.classList.add("show");
-        setTimeout(function () { msg.classList.remove("show"); }, 1800);
-      }
-    });
-
-    app.querySelectorAll("[data-del]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var idx = parseInt(btn.getAttribute("data-del"), 10);
-        if (confirm("Dieses Resultat löschen?")) {
-          data.pages[pageId].results.splice(idx, 1);
-          saveData();
-          renderPage();
-        }
-      });
-    });
-
-    app.querySelectorAll("[data-edit]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        openErgebnisEditDialog(pageId, parseInt(btn.getAttribute("data-edit"), 10));
-      });
-    });
-  }
-
-  /* ---------- Bild-Anzeige (Thumbnails + Vollbild-Overlay) ---------- */
-
-  function bilderHTML(resultIdx, r) {
-    if (!r.bilder || !r.bilder.length) return '';
-    var thumbs = r.bilder.map(function (src, i) {
-      return '<img src="' + esc(src) + '" alt="Bild ' + (i + 1) + '" data-bild="' + esc(src) + '" loading="lazy">';
-    }).join("");
-    return '<div class="result-bilder">' + thumbs + '</div>';
-  }
-
-  var bildViewer = document.getElementById("bild-viewer");
-  var bildViewerImg = document.getElementById("bild-viewer-img");
-
-  function openBildViewer(src) {
-    bildViewerImg.src = src;
-    bildViewer.showModal();
-  }
-
-  // Klick auf Thumbnail -> Vollbild (Event-Delegation, funktioniert nach jedem Re-Render)
-  app.addEventListener("click", function (e) {
-    var t = e.target;
-    if (t && t.hasAttribute && t.hasAttribute("data-bild")) {
-      e.preventDefault();
-      openBildViewer(t.getAttribute("data-bild"));
-    }
-  });
-
-  // Klick ausserhalb des Bildes schliesst den Viewer
-  bildViewer.addEventListener("click", function (e) {
-    if (e.target === bildViewer) bildViewer.close();
-  });
-
-  /* ---------- Plan-Seite (Gesamtübersicht) ---------- */
-
-  function renderPlanPage() {
-    var itemIds = PAGES.filter(function (p) { return !p.nonItemPage; }).map(function (p) { return p.id; });
-
-    function totals(id) {
-      var n = data.pages[id].results.length;
-      var values = data.pages[id].results.map(function (r) {
-        return parseFloat(String(r.preis).replace(",", "."));
-      }).filter(function (v) { return !isNaN(v); });
-      var sum = values.reduce(function (a, b) { return a + b; }, 0);
-      return { n: n, sum: sum };
-    }
-
-    var rows = PAGES.filter(function (p) { return !p.nonItemPage; }).map(function (p) {
-      var t = totals(p.id);
-      return '' +
-        '<tr>' +
-          '<td><a class="result-link" href="#/' + p.id + '">' + esc(p.title) + '</a></td>' +
-          '<td>' + t.n + '</td>' +
-          '<td>' + (t.sum > 0 ? "CHF " + t.sum.toLocaleString("de-CH") : "–") + '</td>' +
-          '<td>' + (data.pages[p.id].req.kosten ? "CHF " + esc(data.pages[p.id].req.kosten) : "–") + '</td>' +
-        '</tr>';
-    }).join("");
-
-    var totalSum = itemIds.reduce(function (acc, id) { return acc + totals(id).sum; }, 0);
-
-    app.innerHTML = '' +
-      '<h2>Plan</h2>' +
-      '<p class="subtitle">Gesamtübersicht und Planung der Einrichtung.</p>' +
-      '<section class="card">' +
-        '<h3>Übersicht</h3>' +
-        '<table>' +
-          '<thead><tr><th>Kategorie</th><th>Erfasste Angebote</th><th>Preissumme</th><th>Budget</th></tr></thead>' +
-          '<tbody>' + rows +
-          '<tr><td><strong>Total</strong></td><td></td><td><strong>' + (totalSum > 0 ? "CHF " + totalSum.toLocaleString("de-CH") : "–") + '</strong></td><td></td></tr>' +
-          '</tbody>' +
-        '</table>' +
-      '</section>' +
-      '<section class="card">' +
-        '<h3>Offene Fragen</h3>' +
-        '<p class="subtitle" style="margin-bottom:.5rem;">Offene Punkte: ' + data.fragen.filter(function (q) { return !q.antwort; }).length +
-        ' von ' + data.fragen.length + ' unbeantwortet – <a class="result-link" href="#/fragen">zur Frageliste</a></p>' +
-      '</section>';
-  }
-
-  /* ---------- Fragen-Seite ---------- */
-
-  function fragenHTML() {
-    if (!data.fragen.length) {
-      return '<p class="empty-note">Noch keine Fragen erfasst. Unten eine Frage hinzufügen.</p>';
-    }
-    var rows = data.fragen.map(function (q, idx) {
-      return '' +
-        '<tr>' +
-          '<td>' + esc(q.raum) + '</td>' +
-          '<td>' + esc(q.frage) + '</td>' +
-          '<td class="antwort"><input data-frage-idx="' + idx + '" type="text" value="' + esc(q.antwort) + '" placeholder="Antwort…"></td>' +
-          '<td><div class="btn-row">' +
-            '<button class="secondary small" data-frage-edit="' + idx + '">Bearbeiten</button>' +
-            '<button class="danger small" data-frage-del="' + idx + '">Löschen</button>' +
-          '</div></td>' +
-        '</tr>';
-    }).join("");
-    return '' +
-      '<div class="form-actions" style="margin-top:0; margin-bottom:1rem;">' +
-        '<button id="btn-save-fragen">Antworten speichern</button>' +
-        '<span class="saved-msg" id="fragen-saved">Gespeichert ✓</span>' +
-      '</div>' +
-      '<table class="fragen-table">' +
-        '<thead><tr><th>Raum</th><th>Frage</th><th>Antwort</th><th></th></tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
-      '</table>';
-  }
-
-  function fragenNeuHTML() {
-    return '' +
-      '<div class="res-form-grid">' +
-        '<div class="field"><label>Raum *</label><input id="frage-raum" type="text" placeholder="z.B. Wohnzimmer"></div>' +
-        '<div class="field"><label>Frage *</label><input id="frage-text" type="text" placeholder="z.B. Raumhöhe?"></div>' +
-        '<div class="field"><label>Antwort</label><input id="frage-antwort" type="text" placeholder="optional"></div>' +
-      '</div>' +
-      '<button id="btn-add-frage">Frage hinzufügen</button>' +
-      '<span class="saved-msg" id="frage-added">Hinzugefügt ✓</span>';
-  }
-
-  function bindFragenEvents() {
-    var btnSave = document.getElementById("btn-save-fragen");
-    if (btnSave) {
-      btnSave.addEventListener("click", function () {
-        app.querySelectorAll("[data-frage-idx]").forEach(function (el) {
-          data.fragen[parseInt(el.getAttribute("data-frage-idx"), 10)].antwort = el.value;
-        });
-        saveData();
-        var msg = document.getElementById("fragen-saved");
-        msg.classList.add("show");
-        setTimeout(function () { msg.classList.remove("show"); }, 1800);
-      });
-    }
-
-    var btnAdd = document.getElementById("btn-add-frage");
-    if (btnAdd) {
-      btnAdd.addEventListener("click", function () {
-        var raum = document.getElementById("frage-raum").value.trim();
-        var frage = document.getElementById("frage-text").value.trim();
-        if (!raum || !frage) {
-          alert("Bitte Raum und Frage ausfüllen.");
-          return;
-        }
-        data.fragen.push({
-          raum: raum,
-          frage: frage,
-          antwort: document.getElementById("frage-antwort").value.trim()
-        });
-        saveData();
-        renderPage();
-        var msg = document.getElementById("frage-added");
-        if (msg) {
-          msg.classList.add("show");
-          setTimeout(function () { msg.classList.remove("show"); }, 1800);
-        }
-      });
-    }
-
-    app.querySelectorAll("[data-frage-del]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var idx = parseInt(btn.getAttribute("data-frage-del"), 10);
-        if (confirm("Diese Frage löschen?")) {
-          data.fragen.splice(idx, 1);
-          saveData();
-          renderPage();
-        }
-      });
-    });
-
-    app.querySelectorAll("[data-frage-edit]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        openFrageEditDialog(parseInt(btn.getAttribute("data-frage-edit"), 10));
-      });
-    });
-  }
-
-  /* ---------- Frage-Bearbeiten-Dialog ---------- */
-
-  var editDialog = document.getElementById("frage-edit-dialog");
-  var editIdx = -1;
-
-  function openFrageEditDialog(idx) {
-    if (idx < 0 || idx >= data.fragen.length) return;
-    editIdx = idx;
-    var q = data.fragen[idx];
-    document.getElementById("edit-frage-raum").value = q.raum;
-    document.getElementById("edit-frage-frage").value = q.frage;
-    document.getElementById("edit-frage-antwort").value = q.antwort;
-    editDialog.showModal();
-  }
-
-  document.getElementById("btn-edit-save").addEventListener("click", function () {
-    if (editIdx < 0 || editIdx >= data.fragen.length) return;
-    var raum = document.getElementById("edit-frage-raum").value.trim();
-    var frage = document.getElementById("edit-frage-frage").value.trim();
-    if (!raum || !frage) {
-      alert("Raum und Frage dürfen nicht leer sein.");
-      return;
-    }
-    data.fragen[editIdx] = {
-      raum: raum,
-      frage: frage,
-      antwort: document.getElementById("edit-frage-antwort").value.trim()
-    };
-    saveData();
-    editIdx = -1;
-    editDialog.close();
-    renderPage();
-  });
-
-  document.getElementById("btn-edit-cancel").addEventListener("click", function () {
-    editIdx = -1;
-    editDialog.close();
-  });
-
-  /* ---------- Suchresultat-Bearbeiten-Dialog ---------- */
-
-  var resEditDialog = document.getElementById("ergebnis-edit-dialog");
-  var resEditPageId = null;
-  var resEditIdx = -1;
-
-  function openErgebnisEditDialog(pageId, idx) {
-    var results = data.pages[pageId].results;
-    if (idx < 0 || idx >= results.length) return;
-    resEditPageId = pageId;
-    resEditIdx = idx;
-    var r = results[idx];
-    document.getElementById("edit-res-titel").value = r.titel || "";
-    document.getElementById("edit-res-anbieter").value = r.anbieter || "";
-    document.getElementById("edit-res-url").value = r.url || "";
-    document.getElementById("edit-res-preis").value = (r.preis == null) ? "" : r.preis;
-    document.getElementById("edit-res-material").innerHTML =
-      ['<option value="">–</option>'].concat(MATERIALS.map(function (m) {
-        return '<option value="' + m + '"' + (r.material === m ? " selected" : "") + ">" + m + "</option>";
-      })).join("");
-    var sterneOpts = '<option value="">–</option>';
-    for (var si = 1; si <= 5; si++) {
-      sterneOpts += '<option value="' + si + '"' + (Number(r.sterne) === si ? " selected" : "") + '>' + si + '</option>';
-    }
-    document.getElementById("edit-res-sterne").innerHTML = sterneOpts;
-    document.getElementById("edit-res-kommentar").value = r.kommentar || "";
-    document.getElementById("edit-res-bilder").value = (Array.isArray(r.bilder) ? r.bilder : []).join(", ");
-    resEditDialog.showModal();
-  }
-
-  document.getElementById("btn-res-edit-save").addEventListener("click", function () {
-    if (!resEditPageId || resEditIdx < 0) return;
-    var titel = document.getElementById("edit-res-titel").value.trim();
-    var anbieter = document.getElementById("edit-res-anbieter").value.trim();
-    if (!titel || !anbieter) {
-      alert("Bitte mindestens Bezeichnung und Anbieter ausfüllen.");
-      return;
-    }
-    var r = data.pages[resEditPageId].results[resEditIdx];
-    r.titel = titel;
-    r.anbieter = anbieter;
-    r.url = document.getElementById("edit-res-url").value.trim();
-    r.preis = document.getElementById("edit-res-preis").value;
-    r.material = document.getElementById("edit-res-material").value;
-    r.sterne = parseInt(document.getElementById("edit-res-sterne").value, 10) || null;
-    r.kommentar = document.getElementById("edit-res-kommentar").value.trim();
-    r.bilder = document.getElementById("edit-res-bilder").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-    saveData();
-    resEditPageId = null;
-    resEditIdx = -1;
-    resEditDialog.close();
-    renderPage();
-  });
-
-  document.getElementById("btn-res-edit-cancel").addEventListener("click", function () {
-    resEditPageId = null;
-    resEditIdx = -1;
-    resEditDialog.close();
-  });
-
-  /* ---------- Supabase: automatische Synchronisation ---------- */
-
-  var sbClient = null;
-  var sbUser = null;          // E-Mail-Adresse, wenn angemeldet
-  var sbApplyingRemote = false;
-  var sbPushTimer = null;
-  var SB_TABLE = "moebelplanung_data";
-
-  function sbConfigured() {
-    return !!(SUPABASE_URL && SUPABASE_ANON_KEY &&
-      typeof window.supabase !== "undefined" && window.supabase.createClient);
-  }
-
-  function setSbStatus(t, isError) {
-    var el = document.getElementById("sb-status");
-    if (el) {
-      el.textContent = t;
-      el.classList.toggle("error", !!isError);
-    }
-  }
-
-  function updateSbUI() {
-    var hint = document.getElementById("sb-hint");
-    var loginRow = document.getElementById("sb-login-row");
-    var logoutRow = document.getElementById("sb-logout-row");
-    if (!hint) return;
-    if (!sbConfigured()) {
-      hint.textContent = "Supabase ist in dieser Kopie der Seite noch nicht aktiviert \u2013 in index.html SUPABASE_URL und SUPABASE_ANON_KEY eintragen (siehe SUPABASE_SETUP.md). Bis dahin gilt der GitHub-Sync.";
-      loginRow.hidden = true;
-      logoutRow.hidden = true;
-      return;
-    }
-    hint.textContent = sbUser
-      ? "Angemeldet als " + sbUser + " \u2013 Aenderungen werden automatisch gespeichert und auf allen Geraeten geladen."
-      : "Angemeldete Geraete halten die Daten automatisch aktuell \u2013 kein Token, kein Klicken. Einmalig pro Geraet mit E-Mail-Link anmelden:";
-    loginRow.hidden = !!sbUser;
-    logoutRow.hidden = !sbUser;
-  }
-
-  function scheduleSbPush() {
-    if (!sbClient || !sbUser || sbApplyingRemote) return;
-    if (sbPushTimer) clearTimeout(sbPushTimer);
-    sbPushTimer = setTimeout(function () { sbPush(); }, 1500);
-  }
-
-  function sbPush() {
-    if (!sbClient || !sbUser) return;
-    sbClient.from(SB_TABLE).upsert({ id: 1, data: data })
-      .then(function (res) {
-        if (res.error) {
-          setSbStatus("Nicht synchronisiert: " + res.error.message + " \u2013 wird beim naechsten Speichern erneut versucht.", true);
-        } else {
-          setSbStatus("Automatisch gespeichert \u2713 (" + new Date().toLocaleTimeString("de-CH") + ")");
-        }
-      });
-  }
-
-  function sbPull(silent) {
-    if (!sbClient || !sbUser) return;
-    sbClient.from(SB_TABLE).select("data").eq("id", 1).maybeSingle()
-      .then(function (res) {
-        if (res.error) {
-          if (!silent) setSbStatus("Fehler beim Laden: " + res.error.message, true);
-          return;
-        }
-        var row = res.data;
-        if (row && row.data && row.data.pages) {
-          var remote = JSON.stringify(normalizeData(row.data));
-          if (remote !== JSON.stringify(data)) {
-            sbApplyingRemote = true;
-            data = normalizeData(row.data);
-            saveData();
-            sbApplyingRemote = false;
-            renderPage();
-            setSbStatus("Aktuelle Daten geladen \u2713");
-          } else if (!silent) {
-            setSbStatus("Bereits aktuell \u2713");
-          }
-        } else {
-          // Server noch leer: lokale Daten erstmals hochladen (Migration vom GitHub-/Lokalstand).
-          sbPush();
-          setSbStatus("Server leer \u2013 lokale Daten hochgeladen \u2713");
-        }
-      });
-  }
-
-  function initSupabase() {
-    updateSbUI();
-    if (!sbConfigured()) return;
-    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    sbClient.auth.getSession().then(function (res) {
-      sbUser = (res.data && res.data.session && res.data.session.user &&
-                res.data.session.user.email) || null;
-      updateSbUI();
-      if (sbUser) sbPull(true);
-    });
-
-    sbClient.auth.onAuthStateChange(function (evt, session) {
-      sbUser = (session && session.user && session.user.email) || null;
-      updateSbUI();
-      if (sbUser && evt === "SIGNED_IN") sbPull(true);
-    });
-
-    document.getElementById("btn-sb-login").addEventListener("click", function () {
-      var email = (document.getElementById("sb-email").value || "").trim();
-      if (!email) {
-        setSbStatus("Bitte eine E-Mail-Adresse eingeben.", true);
-        return;
-      }
-      sbClient.auth.signInWithOtp({ email: email }).then(function (res) {
-        if (res.error) setSbStatus("Fehler: " + res.error.message, true);
-        else setSbStatus("Login-Link an " + email + " gesendet \u2013 im Postfach oeffnen und darin klicken.");
-      });
-    });
-
-    document.getElementById("btn-sb-logout").addEventListener("click", function () {
-      sbClient.auth.signOut().then(function () {
-        sbUser = null;
-        updateSbUI();
-        setSbStatus("Abgemeldet. Die Daten bleiben lokal und auf dem Server.");
-      });
-    });
-
-    // Beim Zurueckkehren zum Tab automatisch aktualisieren.
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) sbPull(true);
-    });
-  }
-
-  /* ---------- Sync-Dialog (GitHub als gemeinsame Datenquelle) ---------- */
-
-  var dialog = document.getElementById("sync-dialog");
-  var syncStatus = document.getElementById("sync-status");
-  var banner = document.getElementById("update-banner");
-
-  function openSyncDialog() {
-    updateSbUI();
-    var cfg = loadToken();
-    document.getElementById("sync-token").value = cfg.token;
-    syncStatus.classList.remove("error");
-    syncStatus.textContent = cfg.token
-      ? "Token gespeichert – Laden und Hochladen möglich."
-      : "Kein Token gespeichert – „Vom GitHub laden“ funktioniert trotzdem.";
-    dialog.showModal();
-  }
-
-  function setSyncStatus(t, isError) {
-    syncStatus.textContent = t;
-    syncStatus.classList.toggle("error", !!isError);
-  }
-
-  function utf8ToB64(str) {
-    return btoa(unescape(encodeURIComponent(str)));
-  }
-
-  function ghApiFetch(url, method, token, bodyObj) {
-    var headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-    if (token) headers["Authorization"] = "Bearer " + token;
-    var opts = { method: method, headers: headers };
-    if (bodyObj) {
-      headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify(bodyObj);
-    }
-    return fetch(url, opts)
-      .then(function (res) {
-        if (!res.ok) {
-          return res.text().then(function (txt) {
-            var detail = "";
-            try {
-              var j = JSON.parse(txt);
-              if (j && j.message) detail = j.message;
-            } catch (e) { detail = txt.slice(0, 200); }
-            throw new Error("HTTP " + res.status + (detail ? " – " + detail : ""));
-          });
-        }
-        return res.json();
-      });
-  }
-
-  document.getElementById("btn-sync-save").addEventListener("click", function () {
-    var token = document.getElementById("sync-token").value.trim();
-    if (!token) {
-      setSyncStatus("Bitte einen gültigen GitHub-Token eintragen (beginnt typischerweise mit „github_pat_“).", true);
-      return;
-    }
-    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token }));
-    setSyncStatus("Token gespeichert. „Vom GitHub laden“ holt die gemeinsamen Daten, „Zum GitHub hochladen“ veröffentlicht die lokalen Änderungen.");
-  });
-
-  document.getElementById("btn-sync-clear").addEventListener("click", function () {
-    localStorage.removeItem(TOKEN_KEY);
-    document.getElementById("sync-token").value = "";
-    setSyncStatus("Token entfernt. Daten bleiben lokal in diesem Browser.");
-  });
-
-  document.getElementById("btn-sync-close").addEventListener("click", function () {
-    dialog.close();
-  });
-
-  function pullFromGitHub(onStatus) {
-    onStatus("Lade vom GitHub …", false);
-    // Cache-Buster, damit raw.githubusercontent.com nicht alte Daten liefert
-    fetch(RAW_URL + "?t=" + Date.now())
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status + " – data.json wurde noch nicht hochgeladen. Bitte erst „Zum GitHub hochladen“.");
-        return res.json();
-      })
-      .then(function (payload) {
-        if (!payload || !payload.pages) throw new Error("Keine gültigen Daten in data.json.");
-        data = normalizeData(payload);
-        saveData();
-        renderPage();
-        banner.hidden = true;
-        onStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")", false);
-      })
-      .catch(function (err) {
-        onStatus("Fehler beim Laden: " + err.message, true);
-      });
-  }
-
-  document.getElementById("btn-sync-pull").addEventListener("click", function () {
-    pullFromGitHub(setSyncStatus);
-  });
-
-  document.getElementById("btn-banner-load").addEventListener("click", function () {
-    pullFromGitHub(function (t, isErr) {
-      if (isErr) alert(t);
-    });
-  });
-
-  document.getElementById("btn-banner-dismiss").addEventListener("click", function () {
-    banner.hidden = true;
-  });
-
-  /* ---------- Hinweis, wenn GitHub-Daten abweichen ---------- */
-
-  function checkForRemoteUpdate() {
-    if (sbConfigured()) return; // Supabase aktiv: GitHub-Daten sind veraltet
-    fetch(RAW_URL + "?t=" + Date.now())
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (payload) {
-        if (!payload || !payload.pages) return;
-        var remote = JSON.stringify(normalizeData(payload));
-        if (remote !== JSON.stringify(data)) banner.hidden = false;
-      })
-      .catch(function () { /* offline: lokale Daten bleiben */ });
-  }
-
-  document.getElementById("btn-sync-push").addEventListener("click", function () {
-    var token = loadToken().token;
-    if (!token) {
-      setSyncStatus("Für das Hochladen ist ein Token mit der Berechtigung „Contents: Read and write“ nötig. Token oben eintragen und speichern.", true);
-      return;
-    }
-    setSyncStatus("Lade zum GitHub hoch …");
-    var contentB64 = utf8ToB64(JSON.stringify(data, null, 2));
-    // 1) Aktuelle Datei lesen, um den SHA zu bekommen (falls sie schon existiert)
-    ghApiFetch(API_BASE + "?ref=" + BRANCH, "GET", token, null)
-      .then(function (info) {
-        return { sha: info && info.sha ? info.sha : null };
-      })
-      .catch(function (err) {
-        if (String(err.message).indexOf("HTTP 404") !== -1) return { sha: null };
-        throw err;
-      })
-      // 2) Datei schreiben (create oder update)
-      .then(function (shaInfo) {
-        var body = {
-          message: "Möbelplanung: Daten aus der App aktualisiert",
-          content: contentB64,
-          branch: BRANCH
-        };
-        if (shaInfo.sha) body.sha = shaInfo.sha;
-        return ghApiFetch(API_BASE, "PUT", token, body);
-      })
-      .then(function () {
-        setSyncStatus("Daten als data.json auf GitHub aktualisiert ✓ – alle Benutzer sehen sie nach ihrem nächsten „Vom GitHub laden“.");
-      })
-      .catch(function (err) {
-        setSyncStatus("Fehler beim Hochladen: " + err.message, true);
-      });
-  });
-
-  /* ---------- Start ---------- */
-
-  window.addEventListener("hashchange", renderPage);
-  renderPage();
-  checkForRemoteUpdate();
-  initSupabase();
-})();
-</script>
-</body>
-</html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Möbelplanung</title>
+<style>
+  :root {
+    --primary: #6d4aff;
+    --primary-dark: #5a3ae0;
+    --bg: #f6f5fa;
+    --card: #ffffff;
+    --text: #1f1d2b;
+    --muted: #6b6880;
+    --border: #e3e1ee;
+    --ok: #1d9a5b;
+    --warn: #d97706;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 600; }
+  nav { display: flex; gap: .25rem; flex-wrap: wrap; }
+  nav a {
+    color: #fff;
+    text-decoration: none;
+    padding: .45rem .85rem;
+    border-radius: 8px;
+    font-size: .95rem;
+    transition: background .15s;
+  }
+  nav a:hover { background: rgba(255,255,255,.15); }
+  nav a.active { background: rgba(255,255,255,.28); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h2 { font-size: 1.35rem; margin-bottom: .25rem; }
+  .subtitle { color: var(--muted); margin-bottom: 1.5rem; font-size: .95rem; }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(30, 20, 80, .06);
+  }
+  section.card > h3 {
+    font-size: 1.05rem;
+    margin-bottom: 1rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--primary);
+    display: inline-block;
+  }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+  .field label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: .25rem; }
+  .field input, .field select {
+    width: 100%;
+    padding: .55rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .95rem;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+  .req-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+  button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: .55rem 1.1rem;
+    border-radius: 8px;
+    font-size: .92rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: var(--primary-dark); }
+  button.secondary { background: #eceafc; color: var(--primary); font-weight: 600; }
+  button.secondary:hover { background: #dedbf8; }
+  button.danger { background: #fee2e2; color: var(--bad); font-weight: 600; }
+  button.danger:hover { background: #fecaca; }
+  button.small { padding: .35rem .7rem; font-size: .82rem; }
+  .btn-row { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .form-actions { margin-top: 1rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  .saved-msg { color: var(--ok); font-size: .88rem; opacity: 0; transition: opacity .3s; }
+  .saved-msg.show { opacity: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .rating-badge {
+    display: inline-block;
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+  }
+  .rating-good { background: #dcfce7; color: var(--ok); }
+  .rating-mid { background: #fef3c7; color: var(--warn); }
+  .rating-bad { background: #fee2e2; color: var(--bad); }
+  .match-details { font-size: .8rem; color: var(--muted); margin-top: .15rem; }
+  .match-details span.ok { color: var(--ok); }
+  .match-details span.bad { color: var(--bad); }
+  a.result-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+  a.result-link:hover { text-decoration: underline; }
+  .res-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+  .empty-note { color: var(--muted); font-style: italic; padding: .75rem 0; }
+  .result-bilder { display: flex; gap: .4rem; margin-top: .4rem; flex-wrap: wrap; }
+  .result-bilder img {
+    width: 72px; height: 54px; object-fit: cover;
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+    transition: outline .15s;
+  }
+  .result-bilder img:hover { outline: 2px solid var(--primary); }
+  dialog {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 520px;
+    width: 92%;
+  }
+  dialog::backdrop { background: rgba(20, 15, 50, .45); }
+  dialog h3 { margin-bottom: 1rem; }
+  dialog .field { margin-bottom: .8rem; }
+  dialog p.hint { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
+  dialog.bild-viewer {
+    max-width: min(94vw, 1100px);
+    padding: .6rem;
+  }
+  dialog.bild-viewer img { width: 100%; height: auto; border-radius: 8px; display: block; }
+  dialog.bild-viewer .bild-caption { font-size: .82rem; color: var(--muted); text-align: center; margin-top: .4rem; }
+  #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
+  #sync-status.error { color: var(--bad); }
+  #sb-status.error { color: var(--bad); }
+  #update-banner {
+    display: flex; align-items: center; justify-content: center; gap: .6rem;
+    flex-wrap: wrap;
+    background: #fef3c7; color: #92400e;
+    padding: .55rem 1rem; font-size: .9rem;
+    border-bottom: 1px solid #f0d488;
+  }
+  #update-banner[hidden] { display: none; }
+  .fragen-table td.antwort { width: 32%; }
+  .fragen-table input {
+    width: 100%;
+    padding: .45rem .6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .92rem;
+    background: #fff;
+  }
+  .fragen-table input:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+  @media (max-width: 640px) {
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏠 Möbelplanung</h1>
+  <nav id="main-nav"></nav>
+</header>
+<div id="update-banner" hidden>
+  <span>⚠︎ Die Daten hier unterscheiden sich von den Daten auf GitHub – laden ersetzt lokale Änderungen.</span>
+  <button id="btn-banner-load" class="small">Vom GitHub laden</button>
+  <button id="btn-banner-dismiss" class="secondary small">Später</button>
+</div>
+<main id="app"></main>
+
+<dialog id="frage-edit-dialog">
+  <h3>Frage bearbeiten</h3>
+  <div class="field">
+    <label for="edit-frage-raum">Raum</label>
+    <input id="edit-frage-raum" type="text" placeholder="z.B. Wohnzimmer">
+  </div>
+  <div class="field">
+    <label for="edit-frage-frage">Frage</label>
+    <input id="edit-frage-frage" type="text" placeholder="z.B. Raumhöhe?">
+  </div>
+  <div class="field">
+    <label for="edit-frage-antwort">Antwort</label>
+    <input id="edit-frage-antwort" type="text" placeholder="Antwort…">
+  </div>
+  <div class="form-actions">
+    <button id="btn-edit-save">Änderungen speichern</button>
+    <button id="btn-edit-cancel" class="secondary">Abbrechen</button>
+  </div>
+</dialog>
+
+<dialog id="ergebnis-edit-dialog">
+  <h3>Suchresultat bearbeiten</h3>
+  <div class="res-form-grid">
+    <div class="field"><label for="edit-res-titel">Bezeichnung *</label><input id="edit-res-titel" type="text"></div>
+    <div class="field"><label for="edit-res-anbieter">Anbieter *</label><input id="edit-res-anbieter" type="text"></div>
+    <div class="field"><label for="edit-res-url">Link zum Anbieter</label><input id="edit-res-url" type="url" placeholder="https://..."></div>
+    <div class="field"><label for="edit-res-preis">Preis (CHF)</label><input id="edit-res-preis" type="number" min="0" step="0.05"></div>
+    <div class="field"><label for="edit-res-material">Material</label><select id="edit-res-material"></select></div>
+    <div class="field"><label for="edit-res-sterne">Eigene Bewertung (1–5 Sterne)</label><select id="edit-res-sterne"></select></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-kommentar">Kommentar</label><input id="edit-res-kommentar" type="text"></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>
+  </div>
+  <div class="form-actions">
+    <button id="btn-res-edit-save">Änderungen speichern</button>
+    <button id="btn-res-edit-cancel" class="secondary">Abbrechen</button>
+  </div>
+</dialog>
+
+<dialog id="sync-dialog">
+  <h3>Automatische Synchronisation</h3>
+  <p class="hint" id="sb-hint">Supabase ist in dieser Kopie der Seite noch nicht aktiviert.</p>
+  <div id="sb-login-row">
+    <div class="field">
+      <label for="sb-email">E-Mail-Adresse</label>
+      <input id="sb-email" type="email" placeholder="name@example.com">
+    </div>
+    <div class="form-actions">
+      <button id="btn-sb-login">Login-Link senden</button>
+    </div>
+  </div>
+  <div class="form-actions" id="sb-logout-row" hidden>
+    <button id="btn-sb-logout" class="danger small">Abmelden</button>
+  </div>
+  <p id="sb-status"></p>
+  <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border);">
+  <h3>Alt: Gemeinsame Datenquelle (GitHub)</h3>
+  <p class="hint">
+    Die gemeinsamen Daten werden als <code>data.json</code> direkt im GitHub-Repo
+    (<strong>mousaka20/wohnung</strong>) gespeichert.<br><br>
+    <strong>Lesen:</strong> „Vom GitHub laden“ funktioniert ohne Zugangsdaten –
+    jeder sieht die gemeinsamen Daten.<br><br>
+    <strong>Schreiben:</strong> „Zum GitHub hochladen“ braucht einen Token.
+    Auf github.com: Settings → Developer settings → Personal access tokens →
+    <em>Fine-grained tokens</em> → Token erstellen, Zugriff nur auf dieses Repo,
+    Berechtigung <strong>Contents: Read and write</strong>. Token hier eintragen
+    und speichern – er bleibt lokal im Browser.
+  </p>
+  <div class="field">
+    <label for="sync-token">GitHub-Token (für „Zum GitHub hochladen“)</label>
+    <input id="sync-token" type="password" placeholder="github_pat_...">
+  </div>
+  <div class="form-actions">
+    <button id="btn-sync-save">Token speichern</button>
+    <button id="btn-sync-pull" class="secondary">Vom GitHub laden</button>
+    <button id="btn-sync-push" class="secondary">Zum GitHub hochladen</button>
+    <button id="btn-sync-clear" class="danger">Token entfernen</button>
+    <button id="btn-sync-close" class="secondary">Schliessen</button>
+  </div>
+  <p id="sync-status"></p>
+</dialog>
+
+<dialog id="bild-viewer" class="bild-viewer">
+  <img id="bild-viewer-img" src="" alt="Bild">
+  <p class="bild-caption">Klick ausserhalb des Bildes zum Schliessen</p>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var PAGES = [
+    { id: "plan",           title: "Plan",            subtitle: "Gesamtübersicht und Planung der Einrichtung.", nonItemPage: true },
+    { id: "sofa-sessel",    title: "Sofa und Sessel", subtitle: "Anforderungen und Suchresultate für Sofas und Sessel." },
+    { id: "esstisch",       title: "Esstisch",        subtitle: "Anforderungen und Suchresultate für den Esstisch." },
+    { id: "schrank",        title: "Schrank",         subtitle: "Anforderungen und Suchresultate für Schränke." },
+    { id: "lampen",         title: "Lampen",          subtitle: "Anforderungen und Suchresultate für Lampen." },
+    { id: "fragen",         title: "Fragen",          subtitle: "Offene Fragen zur Wohnung – Antworten hier erfassen.", nonItemPage: true }
+  ];
+  var MATERIALS = ["Holz", "Stoff", "Leder", "Weiss", "Metall"];
+  var STORE_KEY = "moebelplanung.data.v1";
+  var TOKEN_KEY = "moebelplanung.gh.v1";
+
+  /* GitHub-Datenspeicher */
+  var REPO = "mousaka20/wohnung";
+  var BRANCH = "main";
+  var DATA_FILE = "data.json";
+  var RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/" + DATA_FILE;
+  var API_BASE = "https://api.github.com/repos/" + REPO + "/contents/" + DATA_FILE;
+
+  /* Supabase: automatische Synchronisation fuer alle Geraete (Login per E-Mail-Link).
+     Trage hier die Projekt-URL und den Publishable Key (sb_publishable_...) aus
+     den Supabase-Projekteinstellungen ein (siehe SUPABASE_SETUP.md).
+     Leer lassen, solange der GitHub-Sync verwendet werden soll. */
+  var SUPABASE_URL = "https://ovmygotvmwrdlfzsdjwu.supabase.co";
+  var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nICbJ7W9_zAQDjDtANx4BQ_3VFgLlFp";
+
+  /* ---------- Standardfragen (beide Excel-Listen vereint) ---------- */
+
+  function defaultQuestions() {
+    return [
+      { raum: "Wohnung", frage: "Raumhöhe?" },
+      { raum: "Wohnung", frage: "Lampenanschlüsse an Decke. Wo?" },
+      { raum: "Wohnung", frage: "Internetanschluss wo?" },
+      { raum: "Wohnzimmer", frage: "Grösse alter Schrank?" },
+      { raum: "Zimmer 3", frage: "Wer?" },
+      { raum: "Zimmer 2", frage: "Wer?" },
+      { raum: "Galerie", frage: "Bank / Pflanzen / Schuhgestell möglich?" },
+      { raum: "Reduit", frage: "Gestell schon eingebaut?" },
+      { raum: "Küche", frage: "Wand Richtung TC: Schrank, offenes Gestell oder Sideboard?" },
+      { raum: "Nasszonen", frage: "Farbe Platten?" }
+    ].map(function (q) {
+      return { raum: q.raum, frage: q.frage, antwort: "" };
+    });
+  }
+
+  /* ---------- Startresultate aus der Ideen-Mappe (Bilder_Ideen.pdf) ---------- */
+
+  function seedSofaResults() {
+    return [
+      { titel: "SALTSJÖBADEN Serie (3er Sofa)", anbieter: "IKEA", url: "", preis: "800", bilder: ["img/ideen-06.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
+      { titel: "VIMLE Serie (3er Sofa)", anbieter: "IKEA", url: "https://www.ikea.com/ch/de/planners/vimle-planner/", preis: "800", bilder: ["img/ideen-07.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
+      { titel: "EKTORP Serie (3er Sofa)", anbieter: "IKEA", url: "", preis: "800", bilder: ["img/ideen-08.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 800.–" },
+      { titel: "Sit & More", anbieter: "XXXLutz", url: "", preis: "2100", bilder: ["img/ideen-09.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 2100.– / Sessel: elektrisch CHF 2100.– / manuell CHF 1100.–" },
+      { titel: "Valdera", anbieter: "XXXLutz", url: "", preis: "2100", bilder: ["img/ideen-10.jpg"], material: "", sterne: null, kommentar: "3er Sofa ca. CHF 2100.– / Sessel CHF 2100.–; Sitztiefe 53 cm" },
+      { titel: "Palace (Relaxsofa)", anbieter: "Diga", url: "", preis: "3000", bilder: ["img/ideen-11.jpg"], material: "", sterne: null, kommentar: "2er Sofa ca. CHF 3000.– / 1er Element CHF 2900.–; über 200 Sofa-Varianten und über 200 Bezüge; Sitztiefe 53 cm (mit Rückenlehne unten); B/H/T 140 (204) x 81 x 92 cm" },
+      { titel: "Butterfly", anbieter: "Mooris.ch", url: "", preis: "", bilder: ["img/ideen-12.jpg"], material: "", sterne: null, kommentar: "2er Sofa ca. CHF 5000.– bis 6000.–; Sitztiefe 51 cm; Breite 200 / 220 / 240 cm" },
+      { titel: "Chenille (Dieter Knoll)", anbieter: "XXXLutz", url: "", preis: "", bilder: ["img/ideen-13.jpg"], material: "", sterne: null, kommentar: "Sessel, 2er und 3er Sofa; ca. CHF 1500.– bis 3000.–; Beige oder Braun; Sitztiefe 54 cm" },
+      { titel: "I-Monia (Intertime)", anbieter: "Pfister", url: "", preis: "", bilder: ["img/ideen-14.jpg"], material: "", sterne: null, kommentar: "2er, 2.5er, 3er und 4er Sofa; ca. CHF 6000.– bis 9000.–; Beige oder Braun; Sitztiefe 53 cm" },
+      { titel: "Cosio (Dieter Knoll)", anbieter: "Pfister", url: "", preis: "", bilder: ["img/ideen-15.jpg"], material: "", sterne: null, kommentar: "2er, 2.5er und 3er Sofa; ca. CHF 2000.– bis 4000.–; Sitztiefe 55 cm oder 61 cm" }
+    ];
+  }
+
+  function seedSchrankResults() {
+    return [
+      { titel: "Einbauschrank-Idee (offener Mittelteil, Spiegeltür)", anbieter: "", url: "", preis: "1800", bilder: ["img/ideen-02.jpg", "img/ideen-03.jpg", "img/ideen-04.jpg", "img/ideen-05.jpg"], material: "", sterne: null, kommentar: "Aus Ideen-Mappe; Anbieter unbekannt. 3x 1 m breit, 1x 50 cm (ganz links), offener Mittelteil und eine Spiegeltür. Viele andere Griffe möglich, Mittelteil auch in Weiss möglich. Inneneinrichtung wählbar: Tablare, Kleiderstangen, Schubladen. Weitere Idee daraus: Fernseher verstecken (ausfahrbarer TV-Schrank)." }
+    ];
+  }
+
+  /* ---------- Datenspeicher ---------- */
+
+  function emptyPageData() {
+    var req = { material: "", kosten: "" };
+    for (var i = 1; i <= 10; i++) req["a" + i] = "";
+    return { req: req, results: [] };
+  }
+
+  function emptyData() {
+    var d = { pages: {}, fragen: [] };
+    PAGES.forEach(function (p) {
+      if (!p.nonItemPage) d.pages[p.id] = emptyPageData();
+    });
+    d.fragen = defaultQuestions();
+    // Startresultate aus der Ideen-Mappe – nur bei ganz frischen Browsern.
+    // Sie sind normale Daten: editierbar, löschbar und werden über GitHub synchronisiert.
+    d.pages["sofa-sessel"].results = seedSofaResults();
+    d.pages["schrank"].results = seedSchrankResults();
+    return d;
+  }
+
+  function normalizeData(data) {
+    // Stelle sicher, dass alle Item-Seiten und das fragen-Array existieren.
+    PAGES.forEach(function (p) {
+      if (p.nonItemPage) return;
+      if (!data.pages) data.pages = {};
+      if (!data.pages[p.id]) data.pages[p.id] = emptyPageData();
+    });
+    if (!Array.isArray(data.fragen)) {
+      data.fragen = defaultQuestions();
+    } else {
+      data.fragen = data.fragen.map(function (q) {
+        return {
+          raum: q && q.raum != null ? String(q.raum) : "",
+          frage: q && q.frage != null ? String(q.frage) : "",
+          antwort: q && q.antwort != null ? String(q.antwort) : ""
+        };
+      });
+    }
+    // Bilder-Feld normalisieren (fehlend bei alten Datenbeständen)
+    PAGES.forEach(function (p) {
+      if (p.nonItemPage) return;
+      data.pages[p.id].results = data.pages[p.id].results.map(function (r) {
+        if (!Array.isArray(r.bilder)) r.bilder = [];
+        return r;
+      });
+    });
+    return data;
+  }
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return emptyData();
+      var data = JSON.parse(raw);
+      if (typeof data !== "object" || data === null) return emptyData();
+      return normalizeData(data);
+    } catch (e) {
+      return emptyData();
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    scheduleSbPush();
+  }
+
+  function loadToken() {
+    try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || { token: "" }; }
+    catch (e) { return { token: "" }; }
+  }
+
+  /* ---------- Bewertung ---------- */
+
+  function normalize(s) {
+    return (s || "").toString().trim().toLowerCase();
+  }
+
+  function evaluateResult(pageId, r) {
+    var req = data.pages[pageId].req;
+    var checks = [];
+    var score = 0, max = 0;
+
+    // Material
+    if (req.material) {
+      max += 1;
+      var matOk = normalize(r.material) === normalize(req.material);
+      checks.push({
+        label: "Material " + (matOk ? "entspricht" : "weicht ab") + " (Anforderung: " + req.material + ", Angebot: " + (r.material || "—") + ")",
+        ok: matOk,
+        weight: 1
+      });
+      if (matOk) score += 1;
+    }
+
+    // Kosten
+    var budget = parseFloat(String(req.kosten).replace(",", "."));
+    var preis = parseFloat(String(r.preis).replace(",", "."));
+    if (!isNaN(budget) && budget > 0) {
+      max += 1;
+      if (!isNaN(preis)) {
+        var priceOk = preis <= budget;
+        var pct = Math.round((preis / budget) * 100);
+        checks.push({
+          label: "Preis CHF " + preis.toFixed(2) + (priceOk
+            ? " innerhalb des Budgets (CHF " + budget.toFixed(2) + ", " + pct + "%)"
+            : " über Budget (CHF " + budget.toFixed(2) + ", +" + (pct - 100) + "%)"),
+          ok: priceOk,
+          weight: 1
+        });
+        if (priceOk) score += 1;
+      } else {
+        checks.push({ label: "Kein Preis angegeben – Budget CHF " + budget.toFixed(2) + " kann nicht geprüft werden", ok: false, weight: 1 });
+      }
+    }
+
+    // Freitext-Anforderungen: Stichwortsuche in Titel/Kommentar
+    for (var i = 1; i <= 10; i++) {
+      var a = normalize(req["a" + i]);
+      if (!a) continue;
+      max += 1;
+      var haystack = normalize(r.titel + " " + r.anbieter + " " + r.kommentar);
+      var words = a.split(/[\s,;.]+/).filter(function (w) { return w.length >= 3; });
+      var hits = words.filter(function (w) { return haystack.indexOf(w) !== -1; }).length;
+      var ok = words.length > 0 && hits === words.length;
+      var partial = hits > 0;
+      checks.push({
+        label: "Anforderung " + i + ": „" + req["a" + i] + "“ – " +
+               (ok ? "Stichwörter gefunden" : (partial ? "teilweise gefunden" : "nicht bestätigt")) +
+               " (manuell prüfen)",
+        ok: ok,
+        partial: partial && !ok,
+        weight: 1
+      });
+      if (ok) score += 1;
+      else if (partial) score += 0.5;
+    }
+
+    var pct = max > 0 ? Math.round((score / max) * 100) : null;
+    var cls = pct === null ? "rating-mid" : (pct >= 80 ? "rating-good" : (pct >= 50 ? "rating-mid" : "rating-bad"));
+    var label = pct === null ? "keine Anforderungen" : (pct >= 80 ? "passt gut" : (pct >= 50 ? "teilweise passend" : "wenig passend"));
+
+    return {
+      pct: pct,
+      cls: cls,
+      label: label + (pct !== null ? " (" + pct + "%)" : ""),
+      checks: checks
+    };
+  }
+
+  /* ---------- UI ---------- */
+
+  var data = loadData();
+  var app = document.getElementById("app");
+  var nav = document.getElementById("main-nav");
+
+  function currentPageId() {
+    var h = location.hash.replace(/^#\//, "");
+    return PAGES.some(function (p) { return p.id === h; }) ? h : PAGES[0].id;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function renderNav() {
+    var cur = currentPageId();
+    nav.innerHTML = PAGES.map(function (p) {
+      return '<a href="#/' + p.id + '" class="' + (p.id === cur ? "active" : "") + '">' + esc(p.title) + "</a>";
+    }).join("") +
+    '<a href="#" id="nav-sync">⚙︎ Speichern</a>';
+    document.getElementById("nav-sync").addEventListener("click", function (e) {
+      e.preventDefault();
+      openSyncDialog();
+    });
+  }
+
+  function reqFormHTML(pageId) {
+    var req = data.pages[pageId].req;
+    var matOpts = ['<option value="">– bitte wählen –</option>'].concat(
+      MATERIALS.map(function (m) {
+        return '<option value="' + m + '"' + (req.material === m ? " selected" : "") + ">" + m + "</option>";
+      })
+    ).join("");
+    var freeFields = "";
+    for (var i = 1; i <= 10; i++) {
+      freeFields +=
+        '<div class="field"><label for="req-a' + i + '">Anforderung ' + i + '</label>' +
+        '<input id="req-a' + i + '" data-field="a' + i + '" type="text" value="' + esc(req["a" + i]) + '"></div>';
+    }
+    return '' +
+      '<div class="grid-form">' +
+        '<div class="field"><label for="req-material">Material</label>' +
+          '<select id="req-material" data-field="material">' + matOpts + '</select></div>' +
+        '<div class="field"><label for="req-kosten">Kosten (CHF)</label>' +
+          '<input id="req-kosten" data-field="kosten" type="number" min="0" step="0.05" placeholder="z.B. 1500" value="' + esc(req.kosten) + '"></div>' +
+        '<div class="req-fields">' + freeFields + '</div>' +
+      '</div>' +
+      '<div class="form-actions">' +
+        '<button id="btn-save-req">Anforderungen speichern</button>' +
+        '<span class="saved-msg" id="req-saved">Gespeichert ✓</span>' +
+      '</div>';
+  }
+
+  function resultsTableHTML(pageId) {
+    var results = data.pages[pageId].results;
+    if (!results.length) {
+      return '<p class="empty-note">Noch keine Suchresultate erfasst. Unten ein Angebot hinzufügen.</p>';
+    }
+    var rows = results.map(function (r, idx) {
+      var ev = evaluateResult(pageId, r);
+      var details = ev.checks.map(function (c) {
+        var cls = c.ok ? "ok" : (c.partial ? "" : "bad");
+        var sign = c.ok ? "✓ " : (c.partial ? "~ " : "✗ ");
+        return '<span class="' + cls + '">' + sign + esc(c.label) + "</span>";
+      }).join("<br>");
+      var stars = r.sterne ? "★".repeat(r.sterne) + "☆".repeat(5 - r.sterne) : "–";
+      return '' +
+        '<tr>' +
+          '<td><strong>' + esc(r.titel) + '</strong>' +
+            (r.kommentar ? '<div class="match-details">' + esc(r.kommentar) + '</div>' : '') +
+            bilderHTML(idx, r) + '</td>' +
+          '<td>' + esc(r.anbieter) + '</td>' +
+          '<td>' + (r.url ? '<a class="result-link" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">zum Angebot ↗</a>' : '–') + '</td>' +
+          '<td>' + (r.preis !== "" && r.preis != null ? "CHF " + esc(r.preis) : "–") + '</td>' +
+          '<td>' + esc(r.material || "–") + '</td>' +
+          '<td>' + stars + '</td>' +
+          '<td><span class="rating-badge ' + ev.cls + '">' + esc(ev.label) + '</span>' +
+            '<div class="match-details">' + details + '</div></td>' +
+          '<td><div class="btn-row"><button class="secondary small" data-edit="' + idx + '">Bearbeiten</button><button class="danger small" data-del="' + idx + '">Löschen</button></div></td>' +
+        '</tr>';
+    }).join("");
+    return '' +
+      '<table>' +
+        '<thead><tr>' +
+          '<th>Angebot</th><th>Anbieter</th><th>Link</th><th>Preis</th><th>Material</th><th>Eigene Bewertung</th><th>Bewertung vs. Anforderungen</th><th></th>' +
+        '</tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+  }
+
+  function newResultFormHTML() {
+    var matOpts = ['<option value="">–</option>'].concat(
+      MATERIALS.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; })
+    ).join("");
+    return '' +
+      '<div class="res-form-grid">' +
+        '<div class="field"><label>Bezeichnung *</label><input id="res-titel" type="text" placeholder="z.B. Ecksofa Lund"></div>' +
+        '<div class="field"><label>Anbieter *</label><input id="res-anbieter" type="text" placeholder="z.B. Pfister"></div>' +
+        '<div class="field"><label>Link zum Anbieter</label><input id="res-url" type="url" placeholder="https://..."></div>' +
+        '<div class="field"><label>Preis (CHF)</label><input id="res-preis" type="number" min="0" step="0.05" placeholder="z.B. 1299"></div>' +
+        '<div class="field"><label>Material</label><select id="res-material">' + matOpts + '</select></div>' +
+        '<div class="field"><label>Eigene Bewertung (1–5 Sterne)</label><select id="res-sterne">' +
+          '<option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' +
+        '</select></div>' +
+        '<div class="field" style="grid-column: 1 / -1;"><label>Kommentar</label><input id="res-kommentar" type="text" placeholder="Notizen zum Angebot"></div>' +
+        '<div class="field" style="grid-column: 1 / -1;"><label>Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>' +
+      '</div>' +
+      '<button id="btn-add-result">Resultat hinzufügen</button>' +
+      '<span class="saved-msg" id="res-saved">Hinzugefügt ✓</span>';
+  }
+
+  function renderPage() {
+    var pageId = currentPageId();
+    var page = PAGES.find(function (p) { return p.id === pageId; });
+    renderNav();
+
+    if (pageId === "fragen") {
+      app.innerHTML = '' +
+        '<h2>' + esc(page.title) + '</h2>' +
+        '<p class="subtitle">' + esc(page.subtitle) + '</p>' +
+        '<section class="card">' +
+          '<h3>Offene Fragen zur Wohnung</h3>' +
+          fragenHTML() +
+        '</section>' +
+        '<section class="card">' +
+          '<h3>Neue Frage erfassen</h3>' +
+          fragenNeuHTML() +
+        '</section>';
+      bindFragenEvents();
+      return;
+    }
+
+    if (pageId === "plan") {
+      renderPlanPage();
+      return;
+    }
+
+    app.innerHTML = '' +
+      '<h2>' + esc(page.title) + '</h2>' +
+      '<p class="subtitle">' + esc(page.subtitle) + '</p>' +
+
+      '<section class="card">' +
+        '<h3>Anforderungen</h3>' +
+        reqFormHTML(pageId) +
+      '</section>' +
+
+      '<section class="card">' +
+        '<h3>Liste mit Suchresultaten</h3>' +
+        resultsTableHTML(pageId) +
+      '</section>' +
+
+      '<section class="card">' +
+        '<h3>Neues Suchresultat erfassen</h3>' +
+        newResultFormHTML() +
+      '</section>';
+
+    bindPageEvents(pageId);
+  }
+
+  function bindPageEvents(pageId) {
+    document.getElementById("btn-save-req").addEventListener("click", function () {
+      var req = data.pages[pageId].req;
+      app.querySelectorAll("[data-field]").forEach(function (el) {
+        req[el.getAttribute("data-field")] = el.value;
+      });
+      saveData();
+      var msg = document.getElementById("req-saved");
+      msg.classList.add("show");
+      setTimeout(function () { msg.classList.remove("show"); }, 1800);
+    });
+
+    document.getElementById("btn-add-result").addEventListener("click", function () {
+      var titel = document.getElementById("res-titel").value.trim();
+      var anbieter = document.getElementById("res-anbieter").value.trim();
+      if (!titel || !anbieter) {
+        alert("Bitte mindestens Bezeichnung und Anbieter ausfüllen.");
+        return;
+      }
+      data.pages[pageId].results.push({
+        titel: titel,
+        anbieter: anbieter,
+        url: document.getElementById("res-url").value.trim(),
+        preis: document.getElementById("res-preis").value,
+        material: document.getElementById("res-material").value,
+        sterne: parseInt(document.getElementById("res-sterne").value, 10) || null,
+        kommentar: document.getElementById("res-kommentar").value.trim(),
+        bilder: document.getElementById("res-bilder").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+      });
+      saveData();
+      renderPage();
+      var msg = document.getElementById("res-saved");
+      if (msg) {
+        msg.classList.add("show");
+        setTimeout(function () { msg.classList.remove("show"); }, 1800);
+      }
+    });
+
+    app.querySelectorAll("[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-del"), 10);
+        if (confirm("Dieses Resultat löschen?")) {
+          data.pages[pageId].results.splice(idx, 1);
+          saveData();
+          renderPage();
+        }
+      });
+    });
+
+    app.querySelectorAll("[data-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openErgebnisEditDialog(pageId, parseInt(btn.getAttribute("data-edit"), 10));
+      });
+    });
+  }
+
+  /* ---------- Bild-Anzeige (Thumbnails + Vollbild-Overlay) ---------- */
+
+  function bilderHTML(resultIdx, r) {
+    if (!r.bilder || !r.bilder.length) return '';
+    var thumbs = r.bilder.map(function (src, i) {
+      return '<img src="' + esc(src) + '" alt="Bild ' + (i + 1) + '" data-bild="' + esc(src) + '" loading="lazy">';
+    }).join("");
+    return '<div class="result-bilder">' + thumbs + '</div>';
+  }
+
+  var bildViewer = document.getElementById("bild-viewer");
+  var bildViewerImg = document.getElementById("bild-viewer-img");
+
+  function openBildViewer(src) {
+    bildViewerImg.src = src;
+    bildViewer.showModal();
+  }
+
+  // Klick auf Thumbnail -> Vollbild (Event-Delegation, funktioniert nach jedem Re-Render)
+  app.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-bild")) {
+      e.preventDefault();
+      openBildViewer(t.getAttribute("data-bild"));
+    }
+  });
+
+  // Klick ausserhalb des Bildes schliesst den Viewer
+  bildViewer.addEventListener("click", function (e) {
+    if (e.target === bildViewer) bildViewer.close();
+  });
+
+  /* ---------- Plan-Seite (Gesamtübersicht) ---------- */
+
+  function renderPlanPage() {
+    var itemIds = PAGES.filter(function (p) { return !p.nonItemPage; }).map(function (p) { return p.id; });
+
+    function totals(id) {
+      var n = data.pages[id].results.length;
+      var values = data.pages[id].results.map(function (r) {
+        return parseFloat(String(r.preis).replace(",", "."));
+      }).filter(function (v) { return !isNaN(v); });
+      var sum = values.reduce(function (a, b) { return a + b; }, 0);
+      return { n: n, sum: sum };
+    }
+
+    var rows = PAGES.filter(function (p) { return !p.nonItemPage; }).map(function (p) {
+      var t = totals(p.id);
+      return '' +
+        '<tr>' +
+          '<td><a class="result-link" href="#/' + p.id + '">' + esc(p.title) + '</a></td>' +
+          '<td>' + t.n + '</td>' +
+          '<td>' + (t.sum > 0 ? "CHF " + t.sum.toLocaleString("de-CH") : "–") + '</td>' +
+          '<td>' + (data.pages[p.id].req.kosten ? "CHF " + esc(data.pages[p.id].req.kosten) : "–") + '</td>' +
+        '</tr>';
+    }).join("");
+
+    var totalSum = itemIds.reduce(function (acc, id) { return acc + totals(id).sum; }, 0);
+
+    app.innerHTML = '' +
+      '<h2>Plan</h2>' +
+      '<p class="subtitle">Gesamtübersicht und Planung der Einrichtung.</p>' +
+      '<section class="card">' +
+        '<h3>Übersicht</h3>' +
+        '<table>' +
+          '<thead><tr><th>Kategorie</th><th>Erfasste Angebote</th><th>Preissumme</th><th>Budget</th></tr></thead>' +
+          '<tbody>' + rows +
+          '<tr><td><strong>Total</strong></td><td></td><td><strong>' + (totalSum > 0 ? "CHF " + totalSum.toLocaleString("de-CH") : "–") + '</strong></td><td></td></tr>' +
+          '</tbody>' +
+        '</table>' +
+      '</section>' +
+      '<section class="card">' +
+        '<h3>Offene Fragen</h3>' +
+        '<p class="subtitle" style="margin-bottom:.5rem;">Offene Punkte: ' + data.fragen.filter(function (q) { return !q.antwort; }).length +
+        ' von ' + data.fragen.length + ' unbeantwortet – <a class="result-link" href="#/fragen">zur Frageliste</a></p>' +
+      '</section>';
+  }
+
+  /* ---------- Fragen-Seite ---------- */
+
+  function fragenHTML() {
+    if (!data.fragen.length) {
+      return '<p class="empty-note">Noch keine Fragen erfasst. Unten eine Frage hinzufügen.</p>';
+    }
+    var rows = data.fragen.map(function (q, idx) {
+      return '' +
+        '<tr>' +
+          '<td>' + esc(q.raum) + '</td>' +
+          '<td>' + esc(q.frage) + '</td>' +
+          '<td class="antwort"><input data-frage-idx="' + idx + '" type="text" value="' + esc(q.antwort) + '" placeholder="Antwort…"></td>' +
+          '<td><div class="btn-row">' +
+            '<button class="secondary small" data-frage-edit="' + idx + '">Bearbeiten</button>' +
+            '<button class="danger small" data-frage-del="' + idx + '">Löschen</button>' +
+          '</div></td>' +
+        '</tr>';
+    }).join("");
+    return '' +
+      '<div class="form-actions" style="margin-top:0; margin-bottom:1rem;">' +
+        '<button id="btn-save-fragen">Antworten speichern</button>' +
+        '<span class="saved-msg" id="fragen-saved">Gespeichert ✓</span>' +
+      '</div>' +
+      '<table class="fragen-table">' +
+        '<thead><tr><th>Raum</th><th>Frage</th><th>Antwort</th><th></th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+  }
+
+  function fragenNeuHTML() {
+    return '' +
+      '<div class="res-form-grid">' +
+        '<div class="field"><label>Raum *</label><input id="frage-raum" type="text" placeholder="z.B. Wohnzimmer"></div>' +
+        '<div class="field"><label>Frage *</label><input id="frage-text" type="text" placeholder="z.B. Raumhöhe?"></div>' +
+        '<div class="field"><label>Antwort</label><input id="frage-antwort" type="text" placeholder="optional"></div>' +
+      '</div>' +
+      '<button id="btn-add-frage">Frage hinzufügen</button>' +
+      '<span class="saved-msg" id="frage-added">Hinzugefügt ✓</span>';
+  }
+
+  function bindFragenEvents() {
+    var btnSave = document.getElementById("btn-save-fragen");
+    if (btnSave) {
+      btnSave.addEventListener("click", function () {
+        app.querySelectorAll("[data-frage-idx]").forEach(function (el) {
+          data.fragen[parseInt(el.getAttribute("data-frage-idx"), 10)].antwort = el.value;
+        });
+        saveData();
+        var msg = document.getElementById("fragen-saved");
+        msg.classList.add("show");
+        setTimeout(function () { msg.classList.remove("show"); }, 1800);
+      });
+    }
+
+    var btnAdd = document.getElementById("btn-add-frage");
+    if (btnAdd) {
+      btnAdd.addEventListener("click", function () {
+        var raum = document.getElementById("frage-raum").value.trim();
+        var frage = document.getElementById("frage-text").value.trim();
+        if (!raum || !frage) {
+          alert("Bitte Raum und Frage ausfüllen.");
+          return;
+        }
+        data.fragen.push({
+          raum: raum,
+          frage: frage,
+          antwort: document.getElementById("frage-antwort").value.trim()
+        });
+        saveData();
+        renderPage();
+        var msg = document.getElementById("frage-added");
+        if (msg) {
+          msg.classList.add("show");
+          setTimeout(function () { msg.classList.remove("show"); }, 1800);
+        }
+      });
+    }
+
+    app.querySelectorAll("[data-frage-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-frage-del"), 10);
+        if (confirm("Diese Frage löschen?")) {
+          data.fragen.splice(idx, 1);
+          saveData();
+          renderPage();
+        }
+      });
+    });
+
+    app.querySelectorAll("[data-frage-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openFrageEditDialog(parseInt(btn.getAttribute("data-frage-edit"), 10));
+      });
+    });
+  }
+
+  /* ---------- Frage-Bearbeiten-Dialog ---------- */
+
+  var editDialog = document.getElementById("frage-edit-dialog");
+  var editIdx = -1;
+
+  function openFrageEditDialog(idx) {
+    if (idx < 0 || idx >= data.fragen.length) return;
+    editIdx = idx;
+    var q = data.fragen[idx];
+    document.getElementById("edit-frage-raum").value = q.raum;
+    document.getElementById("edit-frage-frage").value = q.frage;
+    document.getElementById("edit-frage-antwort").value = q.antwort;
+    editDialog.showModal();
+  }
+
+  document.getElementById("btn-edit-save").addEventListener("click", function () {
+    if (editIdx < 0 || editIdx >= data.fragen.length) return;
+    var raum = document.getElementById("edit-frage-raum").value.trim();
+    var frage = document.getElementById("edit-frage-frage").value.trim();
+    if (!raum || !frage) {
+      alert("Raum und Frage dürfen nicht leer sein.");
+      return;
+    }
+    data.fragen[editIdx] = {
+      raum: raum,
+      frage: frage,
+      antwort: document.getElementById("edit-frage-antwort").value.trim()
+    };
+    saveData();
+    editIdx = -1;
+    editDialog.close();
+    renderPage();
+  });
+
+  document.getElementById("btn-edit-cancel").addEventListener("click", function () {
+    editIdx = -1;
+    editDialog.close();
+  });
+
+  /* ---------- Suchresultat-Bearbeiten-Dialog ---------- */
+
+  var resEditDialog = document.getElementById("ergebnis-edit-dialog");
+  var resEditPageId = null;
+  var resEditIdx = -1;
+
+  function openErgebnisEditDialog(pageId, idx) {
+    var results = data.pages[pageId].results;
+    if (idx < 0 || idx >= results.length) return;
+    resEditPageId = pageId;
+    resEditIdx = idx;
+    var r = results[idx];
+    document.getElementById("edit-res-titel").value = r.titel || "";
+    document.getElementById("edit-res-anbieter").value = r.anbieter || "";
+    document.getElementById("edit-res-url").value = r.url || "";
+    document.getElementById("edit-res-preis").value = (r.preis == null) ? "" : r.preis;
+    document.getElementById("edit-res-material").innerHTML =
+      ['<option value="">–</option>'].concat(MATERIALS.map(function (m) {
+        return '<option value="' + m + '"' + (r.material === m ? " selected" : "") + ">" + m + "</option>";
+      })).join("");
+    var sterneOpts = '<option value="">–</option>';
+    for (var si = 1; si <= 5; si++) {
+      sterneOpts += '<option value="' + si + '"' + (Number(r.sterne) === si ? " selected" : "") + '>' + si + '</option>';
+    }
+    document.getElementById("edit-res-sterne").innerHTML = sterneOpts;
+    document.getElementById("edit-res-kommentar").value = r.kommentar || "";
+    document.getElementById("edit-res-bilder").value = (Array.isArray(r.bilder) ? r.bilder : []).join(", ");
+    resEditDialog.showModal();
+  }
+
+  document.getElementById("btn-res-edit-save").addEventListener("click", function () {
+    if (!resEditPageId || resEditIdx < 0) return;
+    var titel = document.getElementById("edit-res-titel").value.trim();
+    var anbieter = document.getElementById("edit-res-anbieter").value.trim();
+    if (!titel || !anbieter) {
+      alert("Bitte mindestens Bezeichnung und Anbieter ausfüllen.");
+      return;
+    }
+    var r = data.pages[resEditPageId].results[resEditIdx];
+    r.titel = titel;
+    r.anbieter = anbieter;
+    r.url = document.getElementById("edit-res-url").value.trim();
+    r.preis = document.getElementById("edit-res-preis").value;
+    r.material = document.getElementById("edit-res-material").value;
+    r.sterne = parseInt(document.getElementById("edit-res-sterne").value, 10) || null;
+    r.kommentar = document.getElementById("edit-res-kommentar").value.trim();
+    r.bilder = document.getElementById("edit-res-bilder").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    saveData();
+    resEditPageId = null;
+    resEditIdx = -1;
+    resEditDialog.close();
+    renderPage();
+  });
+
+  document.getElementById("btn-res-edit-cancel").addEventListener("click", function () {
+    resEditPageId = null;
+    resEditIdx = -1;
+    resEditDialog.close();
+  });
+
+  /* ---------- Supabase: automatische Synchronisation ---------- */
+
+  var sbClient = null;
+  var sbUser = null;          // E-Mail-Adresse, wenn angemeldet
+  var sbApplyingRemote = false;
+  var sbPushTimer = null;
+  var SB_TABLE = "moebelplanung_data";
+
+  function sbConfigured() {
+    return !!(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
+      typeof window.supabase !== "undefined" && window.supabase.createClient);
+  }
+
+  function setSbStatus(t, isError) {
+    var el = document.getElementById("sb-status");
+    if (el) {
+      el.textContent = t;
+      el.classList.toggle("error", !!isError);
+    }
+  }
+
+  function updateSbUI() {
+    var hint = document.getElementById("sb-hint");
+    var loginRow = document.getElementById("sb-login-row");
+    var logoutRow = document.getElementById("sb-logout-row");
+    if (!hint) return;
+    if (!sbConfigured()) {
+      hint.textContent = "Supabase ist in dieser Kopie der Seite noch nicht aktiviert \u2013 in index.html SUPABASE_URL und SUPABASE_ANON_KEY eintragen (siehe SUPABASE_SETUP.md). Bis dahin gilt der GitHub-Sync.";
+      loginRow.hidden = true;
+      logoutRow.hidden = true;
+      return;
+    }
+    hint.textContent = sbUser
+      ? "Angemeldet als " + sbUser + " \u2013 Aenderungen werden automatisch gespeichert und auf allen Geraeten geladen."
+      : "Angemeldete Geraete halten die Daten automatisch aktuell \u2013 kein Token, kein Klicken. Einmalig pro Geraet mit E-Mail-Link anmelden:";
+    loginRow.hidden = !!sbUser;
+    logoutRow.hidden = !sbUser;
+  }
+
+  function scheduleSbPush() {
+    if (!sbClient || !sbUser || sbApplyingRemote) return;
+    if (sbPushTimer) clearTimeout(sbPushTimer);
+    sbPushTimer = setTimeout(function () { sbPush(); }, 1500);
+  }
+
+  function sbPush() {
+    if (!sbClient || !sbUser) return;
+    sbClient.from(SB_TABLE).upsert({ id: 1, data: data })
+      .then(function (res) {
+        if (res.error) {
+          setSbStatus("Nicht synchronisiert: " + res.error.message + " \u2013 wird beim naechsten Speichern erneut versucht.", true);
+        } else {
+          setSbStatus("Automatisch gespeichert \u2713 (" + new Date().toLocaleTimeString("de-CH") + ")");
+        }
+      });
+  }
+
+  function sbPull(silent) {
+    if (!sbClient || !sbUser) return;
+    sbClient.from(SB_TABLE).select("data").eq("id", 1).maybeSingle()
+      .then(function (res) {
+        if (res.error) {
+          if (!silent) setSbStatus("Fehler beim Laden: " + res.error.message, true);
+          return;
+        }
+        var row = res.data;
+        if (row && row.data && row.data.pages) {
+          var remote = JSON.stringify(normalizeData(row.data));
+          if (remote !== JSON.stringify(data)) {
+            sbApplyingRemote = true;
+            data = normalizeData(row.data);
+            saveData();
+            sbApplyingRemote = false;
+            renderPage();
+            setSbStatus("Aktuelle Daten geladen \u2713");
+          } else if (!silent) {
+            setSbStatus("Bereits aktuell \u2713");
+          }
+        } else {
+          // Server noch leer: lokale Daten erstmals hochladen (Migration vom GitHub-/Lokalstand).
+          sbPush();
+          setSbStatus("Server leer \u2013 lokale Daten hochgeladen \u2713");
+        }
+      });
+  }
+
+  function initSupabase() {
+    updateSbUI();
+    if (!sbConfigured()) return;
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    sbClient.auth.getSession().then(function (res) {
+      sbUser = (res.data && res.data.session && res.data.session.user &&
+                res.data.session.user.email) || null;
+      updateSbUI();
+      if (sbUser) sbPull(true);
+    });
+
+    sbClient.auth.onAuthStateChange(function (evt, session) {
+      sbUser = (session && session.user && session.user.email) || null;
+      updateSbUI();
+      if (sbUser && evt === "SIGNED_IN") sbPull(true);
+    });
+
+    document.getElementById("btn-sb-login").addEventListener("click", function () {
+      var email = (document.getElementById("sb-email").value || "").trim();
+      if (!email) {
+        setSbStatus("Bitte eine E-Mail-Adresse eingeben.", true);
+        return;
+      }
+      sbClient.auth.signInWithOtp({ email: email }).then(function (res) {
+        if (res.error) setSbStatus("Fehler: " + res.error.message, true);
+        else setSbStatus("Login-Link an " + email + " gesendet \u2013 im Postfach oeffnen und darin klicken.");
+      });
+    });
+
+    document.getElementById("btn-sb-logout").addEventListener("click", function () {
+      sbClient.auth.signOut().then(function () {
+        sbUser = null;
+        updateSbUI();
+        setSbStatus("Abgemeldet. Die Daten bleiben lokal und auf dem Server.");
+      });
+    });
+
+    // Beim Zurueckkehren zum Tab automatisch aktualisieren.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) sbPull(true);
+    });
+  }
+
+  /* ---------- Sync-Dialog (GitHub als gemeinsame Datenquelle) ---------- */
+
+  var dialog = document.getElementById("sync-dialog");
+  var syncStatus = document.getElementById("sync-status");
+  var banner = document.getElementById("update-banner");
+
+  function openSyncDialog() {
+    updateSbUI();
+    var cfg = loadToken();
+    document.getElementById("sync-token").value = cfg.token;
+    syncStatus.classList.remove("error");
+    syncStatus.textContent = cfg.token
+      ? "Token gespeichert – Laden und Hochladen möglich."
+      : "Kein Token gespeichert – „Vom GitHub laden“ funktioniert trotzdem.";
+    dialog.showModal();
+  }
+
+  function setSyncStatus(t, isError) {
+    syncStatus.textContent = t;
+    syncStatus.classList.toggle("error", !!isError);
+  }
+
+  function utf8ToB64(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
+  function ghApiFetch(url, method, token, bodyObj) {
+    var headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    var opts = { method: method, headers: headers };
+    if (bodyObj) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(bodyObj);
+    }
+    return fetch(url, opts)
+      .then(function (res) {
+        if (!res.ok) {
+          return res.text().then(function (txt) {
+            var detail = "";
+            try {
+              var j = JSON.parse(txt);
+              if (j && j.message) detail = j.message;
+            } catch (e) { detail = txt.slice(0, 200); }
+            throw new Error("HTTP " + res.status + (detail ? " – " + detail : ""));
+          });
+        }
+        return res.json();
+      });
+  }
+
+  document.getElementById("btn-sync-save").addEventListener("click", function () {
+    var token = document.getElementById("sync-token").value.trim();
+    if (!token) {
+      setSyncStatus("Bitte einen gültigen GitHub-Token eintragen (beginnt typischerweise mit „github_pat_“).", true);
+      return;
+    }
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token }));
+    setSyncStatus("Token gespeichert. „Vom GitHub laden“ holt die gemeinsamen Daten, „Zum GitHub hochladen“ veröffentlicht die lokalen Änderungen.");
+  });
+
+  document.getElementById("btn-sync-clear").addEventListener("click", function () {
+    localStorage.removeItem(TOKEN_KEY);
+    document.getElementById("sync-token").value = "";
+    setSyncStatus("Token entfernt. Daten bleiben lokal in diesem Browser.");
+  });
+
+  document.getElementById("btn-sync-close").addEventListener("click", function () {
+    dialog.close();
+  });
+
+  function pullFromGitHub(onStatus) {
+    onStatus("Lade vom GitHub …", false);
+    // Cache-Buster, damit raw.githubusercontent.com nicht alte Daten liefert
+    fetch(RAW_URL + "?t=" + Date.now())
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status + " – data.json wurde noch nicht hochgeladen. Bitte erst „Zum GitHub hochladen“.");
+        return res.json();
+      })
+      .then(function (payload) {
+        if (!payload || !payload.pages) throw new Error("Keine gültigen Daten in data.json.");
+        data = normalizeData(payload);
+        saveData();
+        renderPage();
+        banner.hidden = true;
+        onStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")", false);
+      })
+      .catch(function (err) {
+        onStatus("Fehler beim Laden: " + err.message, true);
+      });
+  }
+
+  document.getElementById("btn-sync-pull").addEventListener("click", function () {
+    pullFromGitHub(setSyncStatus);
+  });
+
+  document.getElementById("btn-banner-load").addEventListener("click", function () {
+    pullFromGitHub(function (t, isErr) {
+      if (isErr) alert(t);
+    });
+  });
+
+  document.getElementById("btn-banner-dismiss").addEventListener("click", function () {
+    banner.hidden = true;
+  });
+
+  /* ---------- Hinweis, wenn GitHub-Daten abweichen ---------- */
+
+  function checkForRemoteUpdate() {
+    if (sbConfigured()) return; // Supabase aktiv: GitHub-Daten sind veraltet
+    fetch(RAW_URL + "?t=" + Date.now())
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (payload) {
+        if (!payload || !payload.pages) return;
+        var remote = JSON.stringify(normalizeData(payload));
+        if (remote !== JSON.stringify(data)) banner.hidden = false;
+      })
+      .catch(function () { /* offline: lokale Daten bleiben */ });
+  }
+
+  document.getElementById("btn-sync-push").addEventListener("click", function () {
+    var token = loadToken().token;
+    if (!token) {
+      setSyncStatus("Für das Hochladen ist ein Token mit der Berechtigung „Contents: Read and write“ nötig. Token oben eintragen und speichern.", true);
+      return;
+    }
+    setSyncStatus("Lade zum GitHub hoch …");
+    var contentB64 = utf8ToB64(JSON.stringify(data, null, 2));
+    // 1) Aktuelle Datei lesen, um den SHA zu bekommen (falls sie schon existiert)
+    ghApiFetch(API_BASE + "?ref=" + BRANCH, "GET", token, null)
+      .then(function (info) {
+        return { sha: info && info.sha ? info.sha : null };
+      })
+      .catch(function (err) {
+        if (String(err.message).indexOf("HTTP 404") !== -1) return { sha: null };
+        throw err;
+      })
+      // 2) Datei schreiben (create oder update)
+      .then(function (shaInfo) {
+        var body = {
+          message: "Möbelplanung: Daten aus der App aktualisiert",
+          content: contentB64,
+          branch: BRANCH
+        };
+        if (shaInfo.sha) body.sha = shaInfo.sha;
+        return ghApiFetch(API_BASE, "PUT", token, body);
+      })
+      .then(function () {
+        setSyncStatus("Daten als data.json auf GitHub aktualisiert ✓ – alle Benutzer sehen sie nach ihrem nächsten „Vom GitHub laden“.");
+      })
+      .catch(function (err) {
+        setSyncStatus("Fehler beim Hochladen: " + err.message, true);
+      });
+  });
+
+  /* ---------- Start ---------- */
+
+  window.addEventListener("hashchange", renderPage);
+  renderPage();
+  checkForRemoteUpdate();
+  initSupabase();
+})();
+</script>
+</body>
+</html>
