@@ -140,17 +140,7 @@
   }
   dialog.bild-viewer img { width: 100%; height: auto; border-radius: 8px; display: block; }
   dialog.bild-viewer .bild-caption { font-size: .82rem; color: var(--muted); text-align: center; margin-top: .4rem; }
-  #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
-  #sync-status.error { color: var(--bad); }
   #sb-status.error { color: var(--bad); }
-  #update-banner {
-    display: flex; align-items: center; justify-content: center; gap: .6rem;
-    flex-wrap: wrap;
-    background: #fef3c7; color: #92400e;
-    padding: .55rem 1rem; font-size: .9rem;
-    border-bottom: 1px solid #f0d488;
-  }
-  #update-banner[hidden] { display: none; }
   .fragen-table td.antwort { width: 32%; }
   .fragen-table input {
     width: 100%;
@@ -171,11 +161,7 @@
   <h1>🏠 Möbelplanung</h1>
   <nav id="main-nav"></nav>
 </header>
-<div id="update-banner" hidden>
-  <span>⚠︎ Die Daten hier unterscheiden sich von den Daten auf GitHub – laden ersetzt lokale Änderungen.</span>
-  <button id="btn-banner-load" class="small">Vom GitHub laden</button>
-  <button id="btn-banner-dismiss" class="secondary small">Später</button>
-</div>
+
 <main id="app"></main>
 
 <dialog id="frage-edit-dialog">
@@ -232,31 +218,6 @@
     <button id="btn-sb-logout" class="danger small">Abmelden</button>
   </div>
   <p id="sb-status"></p>
-  <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border);">
-  <h3>Alt: Gemeinsame Datenquelle (GitHub)</h3>
-  <p class="hint">
-    Die gemeinsamen Daten werden als <code>data.json</code> direkt im GitHub-Repo
-    (<strong>mousaka20/wohnung</strong>) gespeichert.<br><br>
-    <strong>Lesen:</strong> „Vom GitHub laden“ funktioniert ohne Zugangsdaten –
-    jeder sieht die gemeinsamen Daten.<br><br>
-    <strong>Schreiben:</strong> „Zum GitHub hochladen“ braucht einen Token.
-    Auf github.com: Settings → Developer settings → Personal access tokens →
-    <em>Fine-grained tokens</em> → Token erstellen, Zugriff nur auf dieses Repo,
-    Berechtigung <strong>Contents: Read and write</strong>. Token hier eintragen
-    und speichern – er bleibt lokal im Browser.
-  </p>
-  <div class="field">
-    <label for="sync-token">GitHub-Token (für „Zum GitHub hochladen“)</label>
-    <input id="sync-token" type="password" placeholder="github_pat_...">
-  </div>
-  <div class="form-actions">
-    <button id="btn-sync-save">Token speichern</button>
-    <button id="btn-sync-pull" class="secondary">Vom GitHub laden</button>
-    <button id="btn-sync-push" class="secondary">Zum GitHub hochladen</button>
-    <button id="btn-sync-clear" class="danger">Token entfernen</button>
-    <button id="btn-sync-close" class="secondary">Schliessen</button>
-  </div>
-  <p id="sync-status"></p>
 </dialog>
 
 <dialog id="bild-viewer" class="bild-viewer">
@@ -280,21 +241,6 @@
   ];
   var MATERIALS = ["Holz", "Stoff", "Leder", "Weiss", "Metall"];
   var STORE_KEY = "moebelplanung.data.v1";
-  var TOKEN_KEY = "moebelplanung.gh.v1";
-
-  /* GitHub-Datenspeicher */
-  var REPO = "mousaka20/wohnung";
-  var BRANCH = "main";
-  var DATA_FILE = "data.json";
-  var RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/" + DATA_FILE;
-  var API_BASE = "https://api.github.com/repos/" + REPO + "/contents/" + DATA_FILE;
-
-  /* Supabase: automatische Synchronisation fuer alle Geraete (Login per E-Mail-Link).
-     Trage hier die Projekt-URL und den Publishable Key (sb_publishable_...) aus
-     den Supabase-Projekteinstellungen ein (siehe SUPABASE_SETUP.md).
-     Leer lassen, solange der GitHub-Sync verwendet werden soll. */
-  var SUPABASE_URL = "https://ovmygotvmwrdlfzsdjwu.supabase.co";
-  var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nICbJ7W9_zAQDjDtANx4BQ_3VFgLlFp";
 
   /* ---------- Standardfragen (beide Excel-Listen vereint) ---------- */
 
@@ -403,11 +349,6 @@
   function saveData() {
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
     scheduleSbPush();
-  }
-
-  function loadToken() {
-    try { return JSON.parse(localStorage.getItem(TOKEN_KEY)) || { token: "" }; }
-    catch (e) { return { token: "" }; }
   }
 
   /* ---------- Bewertung ---------- */
@@ -1110,165 +1051,10 @@
     });
   }
 
-  /* ---------- Sync-Dialog (GitHub als gemeinsame Datenquelle) ---------- */
-
-  var dialog = document.getElementById("sync-dialog");
-  var syncStatus = document.getElementById("sync-status");
-  var banner = document.getElementById("update-banner");
-
-  function openSyncDialog() {
-    updateSbUI();
-    var cfg = loadToken();
-    document.getElementById("sync-token").value = cfg.token;
-    syncStatus.classList.remove("error");
-    syncStatus.textContent = cfg.token
-      ? "Token gespeichert – Laden und Hochladen möglich."
-      : "Kein Token gespeichert – „Vom GitHub laden“ funktioniert trotzdem.";
-    dialog.showModal();
-  }
-
-  function setSyncStatus(t, isError) {
-    syncStatus.textContent = t;
-    syncStatus.classList.toggle("error", !!isError);
-  }
-
-  function utf8ToB64(str) {
-    return btoa(unescape(encodeURIComponent(str)));
-  }
-
-  function ghApiFetch(url, method, token, bodyObj) {
-    var headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-    if (token) headers["Authorization"] = "Bearer " + token;
-    var opts = { method: method, headers: headers };
-    if (bodyObj) {
-      headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify(bodyObj);
-    }
-    return fetch(url, opts)
-      .then(function (res) {
-        if (!res.ok) {
-          return res.text().then(function (txt) {
-            var detail = "";
-            try {
-              var j = JSON.parse(txt);
-              if (j && j.message) detail = j.message;
-            } catch (e) { detail = txt.slice(0, 200); }
-            throw new Error("HTTP " + res.status + (detail ? " – " + detail : ""));
-          });
-        }
-        return res.json();
-      });
-  }
-
-  document.getElementById("btn-sync-save").addEventListener("click", function () {
-    var token = document.getElementById("sync-token").value.trim();
-    if (!token) {
-      setSyncStatus("Bitte einen gültigen GitHub-Token eintragen (beginnt typischerweise mit „github_pat_“).", true);
-      return;
-    }
-    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token }));
-    setSyncStatus("Token gespeichert. „Vom GitHub laden“ holt die gemeinsamen Daten, „Zum GitHub hochladen“ veröffentlicht die lokalen Änderungen.");
-  });
-
-  document.getElementById("btn-sync-clear").addEventListener("click", function () {
-    localStorage.removeItem(TOKEN_KEY);
-    document.getElementById("sync-token").value = "";
-    setSyncStatus("Token entfernt. Daten bleiben lokal in diesem Browser.");
-  });
-
-  document.getElementById("btn-sync-close").addEventListener("click", function () {
-    dialog.close();
-  });
-
-  function pullFromGitHub(onStatus) {
-    onStatus("Lade vom GitHub …", false);
-    // Cache-Buster, damit raw.githubusercontent.com nicht alte Daten liefert
-    fetch(RAW_URL + "?t=" + Date.now())
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status + " – data.json wurde noch nicht hochgeladen. Bitte erst „Zum GitHub hochladen“.");
-        return res.json();
-      })
-      .then(function (payload) {
-        if (!payload || !payload.pages) throw new Error("Keine gültigen Daten in data.json.");
-        data = normalizeData(payload);
-        saveData();
-        renderPage();
-        banner.hidden = true;
-        onStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")", false);
-      })
-      .catch(function (err) {
-        onStatus("Fehler beim Laden: " + err.message, true);
-      });
-  }
-
-  document.getElementById("btn-sync-pull").addEventListener("click", function () {
-    pullFromGitHub(setSyncStatus);
-  });
-
-  document.getElementById("btn-banner-load").addEventListener("click", function () {
-    pullFromGitHub(function (t, isErr) {
-      if (isErr) alert(t);
-    });
-  });
-
-  document.getElementById("btn-banner-dismiss").addEventListener("click", function () {
-    banner.hidden = true;
-  });
-
-  /* ---------- Hinweis, wenn GitHub-Daten abweichen ---------- */
-
-  function checkForRemoteUpdate() {
-    if (sbConfigured()) return; // Supabase aktiv: GitHub-Daten sind veraltet
-    fetch(RAW_URL + "?t=" + Date.now())
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (payload) {
-        if (!payload || !payload.pages) return;
-        var remote = JSON.stringify(normalizeData(payload));
-        if (remote !== JSON.stringify(data)) banner.hidden = false;
-      })
-      .catch(function () { /* offline: lokale Daten bleiben */ });
-  }
-
-  document.getElementById("btn-sync-push").addEventListener("click", function () {
-    var token = loadToken().token;
-    if (!token) {
-      setSyncStatus("Für das Hochladen ist ein Token mit der Berechtigung „Contents: Read and write“ nötig. Token oben eintragen und speichern.", true);
-      return;
-    }
-    setSyncStatus("Lade zum GitHub hoch …");
-    var contentB64 = utf8ToB64(JSON.stringify(data, null, 2));
-    // 1) Aktuelle Datei lesen, um den SHA zu bekommen (falls sie schon existiert)
-    ghApiFetch(API_BASE + "?ref=" + BRANCH, "GET", token, null)
-      .then(function (info) {
-        return { sha: info && info.sha ? info.sha : null };
-      })
-      .catch(function (err) {
-        if (String(err.message).indexOf("HTTP 404") !== -1) return { sha: null };
-        throw err;
-      })
-      // 2) Datei schreiben (create oder update)
-      .then(function (shaInfo) {
-        var body = {
-          message: "Möbelplanung: Daten aus der App aktualisiert",
-          content: contentB64,
-          branch: BRANCH
-        };
-        if (shaInfo.sha) body.sha = shaInfo.sha;
-        return ghApiFetch(API_BASE, "PUT", token, body);
-      })
-      .then(function () {
-        setSyncStatus("Daten als data.json auf GitHub aktualisiert ✓ – alle Benutzer sehen sie nach ihrem nächsten „Vom GitHub laden“.");
-      })
-      .catch(function (err) {
-        setSyncStatus("Fehler beim Hochladen: " + err.message, true);
-      });
-  });
-
   /* ---------- Start ---------- */
 
   window.addEventListener("hashchange", renderPage);
   renderPage();
-  checkForRemoteUpdate();
   initSupabase();
 })();
 </script>
