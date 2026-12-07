@@ -142,6 +142,14 @@
   dialog.bild-viewer .bild-caption { font-size: .82rem; color: var(--muted); text-align: center; margin-top: .4rem; }
   #sync-status { margin-top: .8rem; font-size: .85rem; color: var(--muted); word-break: break-word; }
   #sync-status.error { color: var(--bad); }
+  #update-banner {
+    display: flex; align-items: center; justify-content: center; gap: .6rem;
+    flex-wrap: wrap;
+    background: #fef3c7; color: #92400e;
+    padding: .55rem 1rem; font-size: .9rem;
+    border-bottom: 1px solid #f0d488;
+  }
+  #update-banner[hidden] { display: none; }
   .fragen-table td.antwort { width: 32%; }
   .fragen-table input {
     width: 100%;
@@ -162,6 +170,11 @@
   <h1>🏠 Möbelplanung</h1>
   <nav id="main-nav"></nav>
 </header>
+<div id="update-banner" hidden>
+  <span>⚠︎ Die Daten hier unterscheiden sich von den Daten auf GitHub – laden ersetzt lokale Änderungen.</span>
+  <button id="btn-banner-load" class="small">Vom GitHub laden</button>
+  <button id="btn-banner-dismiss" class="secondary small">Später</button>
+</div>
 <main id="app"></main>
 
 <dialog id="frage-edit-dialog">
@@ -452,7 +465,7 @@
     nav.innerHTML = PAGES.map(function (p) {
       return '<a href="#/' + p.id + '" class="' + (p.id === cur ? "active" : "") + '">' + esc(p.title) + "</a>";
     }).join("") +
-    '<a href="#" id="nav-sync">⚙︎ Sync</a>';
+    '<a href="#" id="nav-sync">⚙︎ Speichern</a>';
     document.getElementById("nav-sync").addEventListener("click", function (e) {
       e.preventDefault();
       openSyncDialog();
@@ -859,6 +872,7 @@
 
   var dialog = document.getElementById("sync-dialog");
   var syncStatus = document.getElementById("sync-status");
+  var banner = document.getElementById("update-banner");
 
   function openSyncDialog() {
     var cfg = loadToken();
@@ -923,8 +937,8 @@
     dialog.close();
   });
 
-  document.getElementById("btn-sync-pull").addEventListener("click", function () {
-    setSyncStatus("Lade vom GitHub …");
+  function pullFromGitHub(onStatus) {
+    onStatus("Lade vom GitHub …", false);
     // Cache-Buster, damit raw.githubusercontent.com nicht alte Daten liefert
     fetch(RAW_URL + "?t=" + Date.now())
       .then(function (res) {
@@ -936,12 +950,40 @@
         data = normalizeData(payload);
         saveData();
         renderPage();
-        setSyncStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")");
+        banner.hidden = true;
+        onStatus("Gemeinsame Daten geladen ✓ (" + new Date().toLocaleString("de-CH") + ")", false);
       })
       .catch(function (err) {
-        setSyncStatus("Fehler beim Laden: " + err.message, true);
+        onStatus("Fehler beim Laden: " + err.message, true);
       });
+  }
+
+  document.getElementById("btn-sync-pull").addEventListener("click", function () {
+    pullFromGitHub(setSyncStatus);
   });
+
+  document.getElementById("btn-banner-load").addEventListener("click", function () {
+    pullFromGitHub(function (t, isErr) {
+      if (isErr) alert(t);
+    });
+  });
+
+  document.getElementById("btn-banner-dismiss").addEventListener("click", function () {
+    banner.hidden = true;
+  });
+
+  /* ---------- Hinweis, wenn GitHub-Daten abweichen ---------- */
+
+  function checkForRemoteUpdate() {
+    fetch(RAW_URL + "?t=" + Date.now())
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (payload) {
+        if (!payload || !payload.pages) return;
+        var remote = JSON.stringify(normalizeData(payload));
+        if (remote !== JSON.stringify(data)) banner.hidden = false;
+      })
+      .catch(function () { /* offline: lokale Daten bleiben */ });
+  }
 
   document.getElementById("btn-sync-push").addEventListener("click", function () {
     var token = loadToken().token;
@@ -982,6 +1024,7 @@
 
   window.addEventListener("hashchange", renderPage);
   renderPage();
+  checkForRemoteUpdate();
 })();
 </script>
 </body>
