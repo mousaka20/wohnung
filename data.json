@@ -192,8 +192,8 @@
       "req": {
         "material": "",
         "kosten": "",
-        "a1": "",
-        "a2": "",
+        "a1": "Dimmbar",
+        "a2": "Verschieden Farbtemperaturen (Warm bis Kalt)",
         "a3": "",
         "a4": "",
         "a5": "",
@@ -203,7 +203,18 @@
         "a9": "",
         "a10": ""
       },
-      "results": []
+      "results": [
+        {
+          "titel": "Ensis Pendelleuchte",
+          "anbieter": "Philps Hue",
+          "url": "https://www.philips-hue.com/de-ch/p/hue-white-color-ambiance-ensis-pendelleuchte-weis/8719514343467",
+          "preis": "500",
+          "material": "",
+          "sterne": 3,
+          "kommentar": "",
+          "bilder": []
+        }
+      ]
     }
   },
   "fragen": [
