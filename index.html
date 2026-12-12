@@ -154,6 +154,28 @@
   @media (max-width: 640px) {
     table { display: block; overflow-x: auto; }
   }
+  /* ---------- Termine ---------- */
+  .subnav { display: flex; gap: .4rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .subnav button { padding: .4rem .8rem; font-size: .88rem; }
+  .termin-heute { font-weight: 600; color: var(--primary); }
+  .cal-nav { display: flex; align-items: center; gap: .6rem; margin-bottom: .8rem; flex-wrap: wrap; }
+  .cal-nav strong { min-width: 160px; text-align: center; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-head { text-align: center; font-size: .78rem; font-weight: 600; color: var(--muted); padding: .25rem 0; text-transform: uppercase; }
+  .cal-day {
+    min-height: 92px; border: 1px solid var(--border); border-radius: 8px;
+    padding: .3rem; font-size: .8rem; background: #fff; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .cal-day.other { background: #fafafd; color: var(--muted); }
+  .cal-day.today { outline: 2px solid var(--primary); }
+  .cal-day .cal-daynum { font-weight: 600; font-size: .78rem; }
+  .cal-event {
+    background: #eceafc; color: var(--primary-dark);
+    border-radius: 5px; padding: .1rem .3rem; font-size: .74rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cal-more { font-size: .7rem; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -202,6 +224,22 @@
   </div>
 </dialog>
 
+<dialog id="termin-edit-dialog">
+  <h3 id="termin-dialog-title">Ereignis erfassen</h3>
+  <div class="res-form-grid">
+    <div class="field"><label for="edit-termin-titel">Titel *</label><input id="edit-termin-titel" type="text" placeholder="z.B. Besichtigung Küche"></div>
+    <div class="field"><label for="edit-termin-datum">Datum *</label><input id="edit-termin-datum" type="date"></div>
+    <div class="field"><label for="edit-termin-uhrzeit">Uhrzeit</label><input id="edit-termin-uhrzeit" type="time"></div>
+    <div class="field"><label for="edit-termin-ort">Ort</label><input id="edit-termin-ort" type="text" placeholder="optional"></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-termin-notiz">Notiz</label><input id="edit-termin-notiz" type="text" placeholder="optional"></div>
+  </div>
+  <div class="form-actions">
+    <button id="btn-termin-save">Speichern</button>
+    <button id="btn-termin-delete" class="danger" hidden>Löschen</button>
+    <button id="btn-termin-cancel" class="secondary">Abbrechen</button>
+  </div>
+</dialog>
+
 <dialog id="sync-dialog">
   <h3>Automatische Synchronisation</h3>
   <p class="hint" id="sb-hint">Supabase ist in dieser Kopie der Seite noch nicht aktiviert.</p>
@@ -237,6 +275,7 @@
     { id: "esstisch",       title: "Esstisch",        subtitle: "Anforderungen und Suchresultate für den Esstisch." },
     { id: "schrank",        title: "Schrank",         subtitle: "Anforderungen und Suchresultate für Schränke." },
     { id: "lampen",         title: "Lampen",          subtitle: "Anforderungen und Suchresultate für Lampen." },
+    { id: "termine",        title: "Termine",         subtitle: "Aktivitäten planen – Listen- und Kalenderansicht.", nonItemPage: true }
     { id: "fragen",         title: "Fragen",          subtitle: "Offene Fragen zur Wohnung – Antworten hier erfassen.", nonItemPage: true }
   ];
   var MATERIALS = ["Holz", "Stoff", "Leder", "Weiss", "Metall"];
@@ -312,6 +351,19 @@
       if (!data.pages) data.pages = {};
       if (!data.pages[p.id]) data.pages[p.id] = emptyPageData();
     });
+    if (!Array.isArray(data.termine)) {
+      data.termine = [];
+    } else {
+      data.termine = data.termine.map(function (t) {
+        return {
+          titel: t && t.titel != null ? String(t.titel) : "",
+          datum: t && t.datum != null ? String(t.datum) : "",
+          uhrzeit: t && t.uhrzeit != null ? String(t.uhrzeit) : "",
+          ort: t && t.ort != null ? String(t.ort) : "",
+          notiz: t && t.notiz != null ? String(t.notiz) : ""
+        };
+      }).filter(function (t) { return t.titel && t.datum; });
+    }
     if (!Array.isArray(data.fragen)) {
       data.fragen = defaultQuestions();
     } else {
@@ -564,6 +616,11 @@
       return;
     }
 
+    if (pageId === "termine") {
+      renderTerminePage();
+      return;
+    }
+
     if (pageId === "plan") {
       renderPlanPage();
       return;
@@ -920,6 +977,199 @@
     resEditDialog.close();
   });
 
+  /* ---------- Termine-Seite (Liste + Kalender) ---------- */
+
+  var termineView = "liste";   // "liste" | "kalender"
+  var calYear = null;          // lazy: aktuelles Kalenderjahr
+  var calMonth = null;         // 0-11
+  var terminEditIdx = -1;      // -1 = neu anlegen, sonst Index in data.termine
+  var terminDialog = document.getElementById("termin-edit-dialog");
+  var CAL_MONTHS = ["Januar", "Februar", "M\u00e4rz", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  var CAL_DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+  function termPad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function terminHeuteIso() {
+    var d = new Date();
+    return d.getFullYear() + "-" + termPad2(d.getMonth() + 1) + "-" + termPad2(d.getDate());
+  }
+
+  function fmtDatum(iso) {
+    var p = String(iso).split("-");
+    if (p.length !== 3) return String(iso);
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return d.toLocaleDateString("de-CH", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function sortTermine() {
+    data.termine.sort(function (a, b) {
+      var ka = a.datum + " " + (a.uhrzeit || "99:99");
+      var kb = b.datum + " " + (b.uhrzeit || "99:99");
+      return ka < kb ? -1 : (ka > kb ? 1 : 0);
+    });
+  }
+
+  function terminListeHTML() {
+    if (!data.termine.length) {
+      return '<p class="empty-note">Noch keine Ereignisse erfasst. Oben ein Ereignis hinzuf\u00fcgen.</p>';
+    }
+    var heute = terminHeuteIso();
+    var rows = data.termine.map(function (t, idx) {
+      var isHeute = t.datum === heute;
+      return '' +
+        '<tr>' +
+          '<td class="' + (isHeute ? "termin-heute" : "") + '">' + esc(fmtDatum(t.datum)) + (isHeute ? " \u00b7 heute" : "") + '</td>' +
+          '<td>' + (t.uhrzeit ? esc(t.uhrzeit) : "\u2013") + '</td>' +
+          '<td><strong>' + esc(t.titel) + '</strong>' +
+            (t.ort ? '<div class="match-details">Ort: ' + esc(t.ort) + '</div>' : '') +
+            (t.notiz ? '<div class="match-details">' + esc(t.notiz) + '</div>' : '') + '</td>' +
+          '<td><div class="btn-row">' +
+            '<button class="secondary small" data-termin-edit="' + idx + '">Bearbeiten</button>' +
+            '<button class="danger small" data-termin-del="' + idx + '">L\u00f6schen</button>' +
+          '</div></td>' +
+        '</tr>';
+    }).join("");
+    return '' +
+      '<table>' +
+        '<thead><tr><th>Datum</th><th>Zeit</th><th>Ereignis</th><th></th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+  }
+
+  function kalenderHTML() {
+    if (calYear === null) { var n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); }
+    var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    var lead = (new Date(calYear, calMonth, 1).getDay() + 6) % 7;   // Montag = 0
+    var cells = [];
+    for (var i = 0; i < lead; i++) cells.push(null);
+    for (var d = 1; d <= daysInMonth; d++) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    var heute = terminHeuteIso();
+    var head = CAL_DAYS.map(function (dw) { return '<div class="cal-head">' + dw + '</div>'; }).join("");
+    var body = "";
+    cells.forEach(function (d) {
+      if (d === null) { body += '<div class="cal-day other"></div>'; return; }
+      var iso = calYear + "-" + termPad2(calMonth + 1) + "-" + termPad2(d);
+      var evs = data.termine.filter(function (t) { return t.datum === iso; });
+      var evHtml = evs.slice(0, 3).map(function (t) {
+        return '<div class="cal-event">' + esc((t.uhrzeit ? t.uhrzeit + " " : "") + t.titel) + '</div>';
+      }).join("");
+      if (evs.length > 3) evHtml += '<div class="cal-more">+' + (evs.length - 3) + ' weitere</div>';
+      body += '<div class="cal-day' + (iso === heute ? " today" : "") + '" data-cal-date="' + iso + '" title="Klicken, um an diesem Tag ein Ereignis zu erfassen">' +
+        '<span class="cal-daynum">' + d + '</span>' + evHtml + '</div>';
+    });
+
+    return '' +
+      '<div class="cal-nav">' +
+        '<button id="cal-prev" class="secondary small">\u2039</button>' +
+        '<strong>' + CAL_MONTHS[calMonth] + ' ' + calYear + '</strong>' +
+        '<button id="cal-next" class="secondary small">\u203a</button>' +
+        '<button id="cal-today" class="secondary small">Heute</button>' +
+      '</div>' +
+      '<div class="cal-grid">' + head + body + '</div>';
+  }
+
+  function renderTerminePage() {
+    sortTermine();
+    app.innerHTML = '' +
+      '<h2>Termine</h2>' +
+      '<p class="subtitle">Aktivit\u00e4ten und Termine planen und teilen \u2013 \u00c4nderungen werden automatisch synchronisiert.</p>' +
+      '<section class="card">' +
+        '<h3>Ereignisse</h3>' +
+        '<div class="subnav">' +
+          '<button id="term-view-liste" class="' + (termineView === "liste" ? "" : "secondary") + '">Liste</button>' +
+          '<button id="term-view-kalender" class="' + (termineView === "kalender" ? "" : "secondary") + '">Kalender</button>' +
+          '<button id="btn-add-termin">Ereignis hinzuf\u00fcgen</button>' +
+        '</div>' +
+        (termineView === "liste" ? terminListeHTML() : kalenderHTML()) +
+      '</section>';
+
+    document.getElementById("term-view-liste").addEventListener("click", function () { termineView = "liste"; renderTerminePage(); });
+    document.getElementById("term-view-kalender").addEventListener("click", function () { termineView = "kalender"; renderTerminePage(); });
+    document.getElementById("btn-add-termin").addEventListener("click", function () { openTerminDialog(-1, ""); });
+
+    app.querySelectorAll("[data-termin-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openTerminDialog(parseInt(btn.getAttribute("data-termin-edit"), 10), "");
+      });
+    });
+
+    app.querySelectorAll("[data-termin-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-termin-del"), 10);
+        if (idx < 0 || idx >= data.termine.length) return;
+        if (confirm("Ereignis \u00ab" + data.termine[idx].titel + "\u00bb l\u00f6schen?")) {
+          data.termine.splice(idx, 1);
+          saveData();
+          renderTerminePage();
+        }
+      });
+    });
+
+    var prev = document.getElementById("cal-prev");
+    if (prev) prev.addEventListener("click", function () { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderTerminePage(); });
+    var nxt = document.getElementById("cal-next");
+    if (nxt) nxt.addEventListener("click", function () { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderTerminePage(); });
+    var tdy = document.getElementById("cal-today");
+    if (tdy) tdy.addEventListener("click", function () { var n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); renderTerminePage(); });
+
+    app.querySelectorAll("[data-cal-date]").forEach(function (cell) {
+      cell.addEventListener("click", function () {
+        openTerminDialog(-1, cell.getAttribute("data-cal-date"));
+      });
+    });
+  }
+
+  function openTerminDialog(idx, dateIso) {
+    terminEditIdx = idx;
+    var t = idx >= 0 ? data.termine[idx]
+                        : { titel: "", datum: dateIso || terminHeuteIso(), uhrzeit: "", ort: "", notiz: "" };
+    document.getElementById("termin-dialog-title").textContent = idx >= 0 ? "Ereignis bearbeiten" : "Ereignis erfassen";
+    document.getElementById("edit-termin-titel").value = t.titel;
+    document.getElementById("edit-termin-datum").value = t.datum;
+    document.getElementById("edit-termin-uhrzeit").value = t.uhrzeit;
+    document.getElementById("edit-termin-ort").value = t.ort;
+    document.getElementById("edit-termin-notiz").value = t.notiz;
+    document.getElementById("btn-termin-delete").hidden = idx < 0;
+    terminDialog.showModal();
+  }
+
+  document.getElementById("btn-termin-save").addEventListener("click", function () {
+    var titel = document.getElementById("edit-termin-titel").value.trim();
+    var datum = document.getElementById("edit-termin-datum").value;
+    if (!titel || !datum) {
+      alert("Bitte mindestens Titel und Datum ausf\u00fcllen.");
+      return;
+    }
+    var obj = {
+      titel: titel,
+      datum: datum,
+      uhrzeit: document.getElementById("edit-termin-uhrzeit").value,
+      ort: document.getElementById("edit-termin-ort").value.trim(),
+      notiz: document.getElementById("edit-termin-notiz").value.trim()
+    };
+    if (terminEditIdx >= 0) data.termine[terminEditIdx] = obj;
+    else data.termine.push(obj);
+    saveData();
+    terminDialog.close();
+    renderTerminePage();
+  });
+
+  document.getElementById("btn-termin-delete").addEventListener("click", function () {
+    if (terminEditIdx < 0 || terminEditIdx >= data.termine.length) return;
+    if (confirm("Dieses Ereignis l\u00f6schen?")) {
+      data.termine.splice(terminEditIdx, 1);
+      saveData();
+      terminDialog.close();
+      renderTerminePage();
+    }
+  });
+
+  document.getElementById("btn-termin-cancel").addEventListener("click", function () {
+    terminDialog.close();
+  });
+
   /* ---------- Supabase: automatische Synchronisation ---------- */
 
   var sbClient = null;
