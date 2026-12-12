@@ -601,7 +601,12 @@
           '<option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>' +
         '</select></div>' +
         '<div class="field" style="grid-column: 1 / -1;"><label>Kommentar</label><input id="res-kommentar" type="text" placeholder="Notizen zum Angebot"></div>' +
-        '<div class="field" style="grid-column: 1 / -1;"><label>Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>' +
+        '<div class="field" style="grid-column: 1 / -1;"><label>Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>' +
+        '<div class="field" style="grid-column: 1 / -1;">' +
+          '<button id="btn-res-foto" type="button" class="secondary small">➕ Bild einfügen (Strg+V oder Datei, max. 5)</button>' +
+          '<input id="file-res-foto" type="file" accept="image/*" multiple hidden>' +
+          '<span class="hint" id="res-foto-hint"></span>' +
+        '</div>' +
       '</div>' +
       '<button id="btn-add-result">Resultat hinzufügen</button>' +
       '<span class="saved-msg" id="res-saved">Hinzugefügt ✓</span>';
@@ -1267,7 +1272,7 @@
 
   function addImagePath(value) {
     if (!value) return;
-    var field = document.getElementById("edit-res-bilder");
+    var field = aktivesBildFeld();
     if (!field) return;
     if (aktuelleBildAnzahl() >= MAX_BILDER) {
       alert("Maximal " + MAX_BILDER + " Bilder pro Eintrag \u2013 dieses Bild wurde nicht hinzugef\u00fcgt.");
@@ -1279,8 +1284,16 @@
 
   var MAX_BILDER = 5;   // maximal Bilder pro Eintrag
 
+  function aktivesBildFeld() {
+    var editDlg = document.getElementById("ergebnis-edit-dialog");
+    if (editDlg && editDlg.open) return document.getElementById("edit-res-bilder");
+    // Erstellen-Formular gilt, wenn sein Titel-Feld existiert
+    if (document.getElementById("res-titel")) return document.getElementById("res-bilder");
+    return null;
+  }
+
   function aktuelleBildAnzahl() {
-    var field = document.getElementById("edit-res-bilder");
+    var field = aktivesBildFeld();
     if (!field || !field.value.trim()) return 0;
     return field.value.split(",").filter(function (x) { return x.trim(); }).length;
   }
@@ -1316,19 +1329,29 @@
     });
   }
 
-  var fotoBtn = document.getElementById("btn-res-foto");
-  var fotoFile = document.getElementById("file-res-foto");
-  if (fotoBtn && fotoFile) {
-    fotoBtn.addEventListener("click", function () { fotoFile.click(); });
-    fotoFile.addEventListener("change", function () {
-      handleImageFiles(fotoFile.files);
-      fotoFile.value = "";
-    });
-  }
+  // Event-Delegation: funktioniert fuer Edit-Dialog UND Erstellen-Formular nach jedem Re-Render.
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("#btn-res-foto") : null;
+    if (btn) {
+      var f = document.getElementById("file-res-foto");
+      if (f) f.click();
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "file-res-foto") {
+      handleImageFiles(e.target.files);
+      e.target.value = "";
+    }
+  });
 
   // Strg+V: Bilder aus der Zwischenablage uebernehmen, solange der Ergebnis-Dialog offen ist.
   document.addEventListener("paste", function (e) {
-    if (!resEditDialog || !resEditDialog.open) return;
+    var editDlg = document.getElementById("ergebnis-edit-dialog");
+    var imEdit = editDlg && editDlg.open;
+    var imNeu = !imEdit && !!document.getElementById("res-titel") &&
+                document.getElementById("res-bilder") &&
+                app.contains(document.getElementById("res-bilder"));
+    if (!imEdit && !imNeu) return;
     var items = (e.clipboardData && e.clipboardData.items) || [];
     var imgs = [];
     for (var i = 0; i < items.length; i++) {
