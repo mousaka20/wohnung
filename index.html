@@ -1294,7 +1294,7 @@
         setSbStatus("Bitte eine E-Mail-Adresse eingeben.", true);
         return;
       }
-      sbClient.auth.signInWithOtp({ email: email, options: { emailRedirectTo: "https://mousaka20.github.io/wohnung/" } })
+      sbClient.auth.signInWithOtp({ email: email, options: { emailRedirectTo: "https://wohnung.ziegi.ch/" } })
         .then(function (res) {
         if (res.error) setSbStatus("Fehler: " + res.error.message, true);
         else setSbStatus("Login-Link an " + email + " gesendet \u2013 im Postfach oeffnen und darin klicken.");
