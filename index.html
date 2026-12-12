@@ -230,7 +230,9 @@
     <div class="field"><label for="edit-termin-titel">Titel *</label><input id="edit-termin-titel" type="text" placeholder="z.B. Besichtigung Küche"></div>
     <div class="field"><label for="edit-termin-datum">Datum *</label><input id="edit-termin-datum" type="date"></div>
     <div class="field"><label for="edit-termin-uhrzeit">Uhrzeit</label><input id="edit-termin-uhrzeit" type="time"></div>
-    <div class="field"><label for="edit-termin-ort">Ort</label><input id="edit-termin-ort" type="text" placeholder="optional"></div>
+    <div class="field"><label for="edit-termin-ort">Ort</label><input id="edit-termin-ort" type="text" placeholder="optional"></div>
+    <div class="field"><label for="edit-termin-verantwortlich">Verantwortlich</label><input id="edit-termin-verantwortlich" type="text" placeholder="optional"></div>
+    <div class="field"><label for="edit-termin-teilnehmer">Teilnehmer</label><input id="edit-termin-teilnehmer" type="text" placeholder="kommagetrennt, optional"></div>
     <div class="field" style="grid-column: 1 / -1;"><label for="edit-termin-notiz">Notiz</label><input id="edit-termin-notiz" type="text" placeholder="optional"></div>
   </div>
   <div class="form-actions">
@@ -363,7 +365,9 @@
           datum: t && t.datum != null ? String(t.datum) : "",
           uhrzeit: t && t.uhrzeit != null ? String(t.uhrzeit) : "",
           ort: t && t.ort != null ? String(t.ort) : "",
-          notiz: t && t.notiz != null ? String(t.notiz) : ""
+          notiz: t && t.notiz != null ? String(t.notiz) : "",
+          verantwortlich: t && t.verantwortlich != null ? String(t.verantwortlich) : "",
+          teilnehmer: t && t.teilnehmer != null ? String(t.teilnehmer) : ""
         };
       }).filter(function (t) { return t.titel && t.datum; });
     }
@@ -1025,6 +1029,8 @@
           '<td>' + (t.uhrzeit ? esc(t.uhrzeit) : "\u2013") + '</td>' +
           '<td><strong>' + esc(t.titel) + '</strong>' +
             (t.ort ? '<div class="match-details">Ort: ' + esc(t.ort) + '</div>' : '') +
+            (t.verantwortlich ? '<div class="match-details">Verantwortlich: ' + esc(t.verantwortlich) + '</div>' : '') +
+            (t.teilnehmer ? '<div class="match-details">Teilnehmer: ' + esc(t.teilnehmer) + '</div>' : '') +
             (t.notiz ? '<div class="match-details">' + esc(t.notiz) + '</div>' : '') + '</td>' +
           '<td><div class="btn-row">' +
             '<button class="secondary small" data-termin-edit="' + idx + '">Bearbeiten</button>' +
@@ -1133,7 +1139,9 @@
     document.getElementById("edit-termin-datum").value = t.datum;
     document.getElementById("edit-termin-uhrzeit").value = t.uhrzeit;
     document.getElementById("edit-termin-ort").value = t.ort;
-    document.getElementById("edit-termin-notiz").value = t.notiz;
+    document.getElementById("edit-termin-notiz").value = t.notiz;
+    document.getElementById("edit-termin-verantwortlich").value = t.verantwortlich || "";
+    document.getElementById("edit-termin-teilnehmer").value = t.teilnehmer || "";
     document.getElementById("btn-termin-delete").hidden = idx < 0;
     terminDialog.showModal();
   }
@@ -1150,7 +1158,9 @@
       datum: datum,
       uhrzeit: document.getElementById("edit-termin-uhrzeit").value,
       ort: document.getElementById("edit-termin-ort").value.trim(),
-      notiz: document.getElementById("edit-termin-notiz").value.trim()
+      notiz: document.getElementById("edit-termin-notiz").value.trim(),
+      verantwortlich: document.getElementById("edit-termin-verantwortlich").value.trim(),
+      teilnehmer: document.getElementById("edit-termin-teilnehmer").value.trim()
     };
     if (terminEditIdx >= 0) data.termine[terminEditIdx] = obj;
     else data.termine.push(obj);
