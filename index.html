@@ -241,7 +241,10 @@
 </dialog>
 
 <dialog id="sync-dialog">
-  <h3>Automatische Synchronisation</h3>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem;">
+    <h3 style="margin:0;">Automatische Synchronisation</h3>
+    <button id="btn-sb-close" class="secondary small" aria-label="Schliessen" title="Schliessen">\u2715</button>
+  </div>
   <p class="hint" id="sb-hint">Supabase ist in dieser Kopie der Seite noch nicht aktiviert.</p>
   <div id="sb-login-row">
     <div class="field">
@@ -1174,6 +1177,10 @@
     updateSbUI();
     document.getElementById("sync-dialog").showModal();
   }
+
+  document.getElementById("btn-sb-close").addEventListener("click", function () {
+    document.getElementById("sync-dialog").close();
+  });
 
   /* ---------- Supabase: automatische Synchronisation ---------- */
 
