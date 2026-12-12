@@ -1170,6 +1170,11 @@
     terminDialog.close();
   });
 
+  function openSyncDialog() {
+    updateSbUI();
+    document.getElementById("sync-dialog").showModal();
+  }
+
   /* ---------- Supabase: automatische Synchronisation ---------- */
 
   var sbClient = null;
