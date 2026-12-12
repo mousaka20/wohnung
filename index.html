@@ -1178,6 +1178,8 @@
   var sbPushTimer = null;
   var SB_TABLE = "moebelplanung_data";
 
+  var SUPABASE_URL = "https://ovmygotvmwrdlfzsdjwu.supabase.co";
+  var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nICbJ7W9_zAQDjDtANx4BQ_3VFgLlFp";
   function sbConfigured() {
     return !!(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
       typeof window.supabase !== "undefined" && window.supabase.createClient);
