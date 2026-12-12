@@ -216,7 +216,12 @@
     <div class="field"><label for="edit-res-material">Material</label><select id="edit-res-material"></select></div>
     <div class="field"><label for="edit-res-sterne">Eigene Bewertung (1–5 Sterne)</label><select id="edit-res-sterne"></select></div>
     <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-kommentar">Kommentar</label><input id="edit-res-kommentar" type="text"></div>
-    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen"></div>
+    <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen">
+    <div class="field" style="grid-column: 1 / -1;">
+      <button id="btn-res-foto" type="button" class="secondary small">➕ Bild einfügen (Strg+V oder Datei wählen)</button>
+      <input id="file-res-foto" type="file" accept="image/*" multiple hidden>
+      <span class="hint" id="res-foto-hint"></span>
+    </div></div>
   </div>
   <div class="form-actions">
     <button id="btn-res-edit-save">Änderungen speichern</button>
@@ -1192,6 +1197,127 @@
     document.getElementById("sync-dialog").close();
   });
 
+  /* ---------- Bilder: Zwischenablage / Datei -> komprimieren -> Storage oder Data-URL ---------- */
+
+  function compressImageBlob(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var MAX = 1200;
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var scale = Math.min(1, MAX / Math.max(w, h));
+          var cw = Math.round(w * scale), ch = Math.round(h * scale);
+          var canvas = document.createElement("canvas");
+          canvas.width = cw; canvas.height = ch;
+          canvas.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          canvas.toBlob(function (out) {
+            URL.revokeObjectURL(url);
+            if (out) resolve(out); else reject(new Error("Kompression fehlgeschlagen"));
+          }, "image/jpeg", 0.82);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Bild konnte nicht gelesen werden")); };
+      img.src = url;
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  function base64ToBlob(dataUrl) {
+    var parts = dataUrl.split(",");
+    var mime = (parts[0].match(/data:(.*?);/) || [])[1] || "image/jpeg";
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  // Versucht Upload in Supabase Storage (Bucket "bilder"); gibt Pfad oder Data-URL zurueck.
+  function storeImage(blob) {
+    return compressImageBlob(blob).then(function (small) {
+      if (sbClient && sbUser) {
+        var ts = new Date().toISOString().replace(/[:.]/g, "-");
+        var path = "paste/" + ts + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        return sbClient.storage.from("bilder").upload(path, small, { contentType: "image/jpeg", upsert: false })
+          .then(function (res) {
+            if (res.error) throw res.error;
+            var pub = sbClient.storage.from("bilder").getPublicUrl(path);
+            return (pub && pub.data && pub.data.publicUrl) || null;
+          })
+          .catch(function (err) {
+            console.warn("Storage-Upload fehlgeschlagen, verwende Data-URL:", err && err.message);
+            return blobToDataUrl(small);
+          });
+      }
+      return blobToDataUrl(small);
+    });
+  }
+
+  function addImagePath(value) {
+    if (!value) return;
+    var field = document.getElementById("edit-res-bilder");
+    if (!field) return;
+    var cur = field.value.trim();
+    field.value = cur ? cur + ", " + value : value;
+  }
+
+  function handleImageFiles(files, statusEl) {
+    var list = Array.prototype.slice.call(files).filter(function (f) {
+      return /^image\//.test(f.type);
+    });
+    if (!list.length) return;
+    var hint = statusEl || document.getElementById("res-foto-hint");
+    var done = 0;
+    if (hint) hint.textContent = "Bild(er) werden verarbeitet\u2026";
+    list.forEach(function (f) {
+      storeImage(f).then(function (value) {
+        if (value) addImagePath(value);
+      }).catch(function (err) {
+        alert("Bild konnte nicht \u00fcbernommen werden: " + (err && err.message));
+      }).then(function () {
+        done++;
+        if (hint) hint.textContent = done < list.length ? (done + "/" + list.length + " erledigt\u2026") : "Fertig \u2713";
+        if (hint && done >= list.length) setTimeout(function () { hint.textContent = ""; }, 2500);
+      });
+    });
+  }
+
+  var fotoBtn = document.getElementById("btn-res-foto");
+  var fotoFile = document.getElementById("file-res-foto");
+  if (fotoBtn && fotoFile) {
+    fotoBtn.addEventListener("click", function () { fotoFile.click(); });
+    fotoFile.addEventListener("change", function () {
+      handleImageFiles(fotoFile.files);
+      fotoFile.value = "";
+    });
+  }
+
+  // Strg+V: Bilder aus der Zwischenablage uebernehmen, solange der Ergebnis-Dialog offen ist.
+  document.addEventListener("paste", function (e) {
+    if (!resEditDialog || !resEditDialog.open) return;
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    var imgs = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === "file" && /^image\//.test(items[i].type)) imgs.push(items[i].getAsFile());
+    }
+    if (imgs.length) {
+      e.preventDefault();
+      handleImageFiles(imgs);
+    }
+  });
+
   /* ---------- Supabase: automatische Synchronisation ---------- */
 
   var sbClient = null;
