@@ -218,7 +218,7 @@
     <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-kommentar">Kommentar</label><input id="edit-res-kommentar" type="text"></div>
     <div class="field" style="grid-column: 1 / -1;"><label for="edit-res-bilder">Bild-Pfade (img/…jpg, mehrere mit Komma trennen)</label><input id="edit-res-bilder" type="text" placeholder="z.B. img/ideen-06.jpg oder leer lassen">
     <div class="field" style="grid-column: 1 / -1;">
-      <button id="btn-res-foto" type="button" class="secondary small">➕ Bild einfügen (Strg+V oder Datei wählen)</button>
+      <button id="btn-res-foto" type="button" class="secondary small">➕ Bild einfügen (Strg+V oder Datei, max. 5)</button>
       <input id="file-res-foto" type="file" accept="image/*" multiple hidden>
       <span class="hint" id="res-foto-hint"></span>
     </div></div>
@@ -1269,8 +1269,20 @@
     if (!value) return;
     var field = document.getElementById("edit-res-bilder");
     if (!field) return;
+    if (aktuelleBildAnzahl() >= MAX_BILDER) {
+      alert("Maximal " + MAX_BILDER + " Bilder pro Eintrag \u2013 dieses Bild wurde nicht hinzugef\u00fcgt.");
+      return;
+    }
     var cur = field.value.trim();
     field.value = cur ? cur + ", " + value : value;
+  }
+
+  var MAX_BILDER = 5;   // maximal Bilder pro Eintrag
+
+  function aktuelleBildAnzahl() {
+    var field = document.getElementById("edit-res-bilder");
+    if (!field || !field.value.trim()) return 0;
+    return field.value.split(",").filter(function (x) { return x.trim(); }).length;
   }
 
   function handleImageFiles(files, statusEl) {
@@ -1278,7 +1290,17 @@
       return /^image\//.test(f.type);
     });
     if (!list.length) return;
+    var frei = MAX_BILDER - aktuelleBildAnzahl();
     var hint = statusEl || document.getElementById("res-foto-hint");
+    if (frei <= 0) {
+      if (hint) { hint.textContent = ""; }
+      alert("Maximal " + MAX_BILDER + " Bilder pro Eintrag. Bitte zuerst ein Bild entfernen.");
+      return;
+    }
+    if (list.length > frei) {
+      alert("Nur noch " + frei + " von " + MAX_BILDER + " Bildern frei \u2013 die ersten " + frei + " werden \u00fcbernommen.");
+      list = list.slice(0, frei);
+    }
     var done = 0;
     if (hint) hint.textContent = "Bild(er) werden verarbeitet\u2026";
     list.forEach(function (f) {
